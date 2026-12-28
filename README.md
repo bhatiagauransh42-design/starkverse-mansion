@@ -1,6 +1,7 @@
 # STARKVERSE — Phase 1: Star Mansion 2.0.1a
 
-**[Live Showcase Website → https://bhatiagauransh42-design.github.io/starkverse-mansion/](https://bhatiagauransh42-design.github.io/starkverse-mansion/)**
+**[Cloudflare Live Site → https://starkverse-mansion.craft-frontend.workers.dev](https://starkverse-mansion.craft-frontend.workers.dev)**  
+**[GitHub Pages Mirror → https://bhatiagauransh42-design.github.io/starkverse-mansion/](https://bhatiagauransh42-design.github.io/starkverse-mansion/)**
 
 ![Star Mansion Exterior — Malibu Coastline](./reports/screenshots/m3_blender_exterior_assembled.png)
 

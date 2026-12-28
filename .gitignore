@@ -27,6 +27,7 @@ __pycache__/
 *.opt.glb
 *.restored.glb
 _restore_raw/
+_cf_site/
 tex_cache_*/
 
 # Third-party GTA V mod archive & extracted/converted binary assets
@@ -39,3 +40,9 @@ assets/converted/
 starkverse/apps/mansion/public/models/
 starkverse/apps/mansion/public/audio/
 starkverse/mansion-js/audio/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
