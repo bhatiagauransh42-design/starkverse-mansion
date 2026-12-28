@@ -22,6 +22,7 @@ import { MalibuEnvironment } from "@/environment/MalibuEnvironment";
 import { MalibuCoastline } from "@/environment/MalibuCoastline";
 import { MalibuOcean } from "@/shaders/MalibuOcean";
 import { ExteriorMansion } from "@/environment/ExteriorMansion";
+import { ExteriorSupercars } from "@/environment/ExteriorSupercars";
 import { InteriorMansion } from "@/environment/InteriorMansion";
 import { MansionCollider } from "@/environment/MansionCollider";
 import { PlayerController } from "@/player/PlayerController";
@@ -109,6 +110,7 @@ export function MansionExperience() {
 
         <Suspense fallback={null}>
           <ExteriorMansion />
+          <ExteriorSupercars />
         </Suspense>
         <InteriorMansion />
         <InteractionSystem />

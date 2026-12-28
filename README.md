@@ -1,5 +1,7 @@
 # STARKVERSE — Phase 1: Star Mansion 2.0.1a
 
+**[Live Showcase Website → https://bhatiagauransh42-design.github.io/starkverse-mansion/](https://bhatiagauransh42-design.github.io/starkverse-mansion/)**
+
 ![Star Mansion Exterior — Malibu Coastline](./reports/screenshots/m3_blender_exterior_assembled.png)
 
 A cinematic, first-person (FPS) interactive 3D web reconstruction of Tony Stark's Malibu mansion, built by reverse-engineering the **Star Mansion 2.0.1a** GTA V mod (`d5d1bc-Star Mansion v2.rar`) via a reproducible Python + Blender 4.2 pipeline into **Next.js 14 / React Three Fiber / Three.js / Rapier Physics**.
