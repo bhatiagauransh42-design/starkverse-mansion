@@ -10,6 +10,19 @@ A cinematic, first-person (FPS) interactive 3D web reconstruction of Tony Stark'
 
 ---
 
+## Walkthrough Showcase Videos
+
+> Compiled at `1280×720 @ 30fps` (H.264 MP4) from the Blender Cycles and runtime renders in [`reports/screenshots/`](./reports/screenshots) using [`tools/validation/build_walkthrough_videos.py`](./tools/validation/build_walkthrough_videos.py).
+
+- **[Full Mansion Walkthrough (`stark_mansion_full_walkthrough.mp4`, 4.2 MB)](./reports/videos/stark_mansion_full_walkthrough.mp4)** — Malibu exterior (day & night), living rotunda, Hall of Armor, workshop, underground garage, and J.A.R.V.I.S. laboratory.
+- **[Exterior → Hall of Armor Highlight Reel (`stark_mansion_exterior_to_armor.mp4`, 1.6 MB)](./reports/videos/stark_mansion_exterior_to_armor.mp4)** — Quick showcase reel from the cliffside exterior to the armor vault.
+
+https://raw.githubusercontent.com/bhatiagauransh42-design/starkverse-mansion/main/reports/videos/stark_mansion_full_walkthrough.mp4
+
+https://raw.githubusercontent.com/bhatiagauransh42-design/starkverse-mansion/main/reports/videos/stark_mansion_exterior_to_armor.mp4
+
+---
+
 ## Visual Showcase
 
 | Exterior (Daytime) | Exterior (Nighttime) |
