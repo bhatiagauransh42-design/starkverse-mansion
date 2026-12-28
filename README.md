@@ -1,10 +1,45 @@
 # STARKVERSE — Phase 1: Star Mansion 2.0.1a
 
+![Star Mansion Exterior — Malibu Coastline](./reports/screenshots/m3_blender_exterior_assembled.png)
+
 A cinematic, first-person (FPS) interactive 3D web reconstruction of Tony Stark's Malibu mansion, built by reverse-engineering the **Star Mansion 2.0.1a** GTA V mod (`d5d1bc-Star Mansion v2.rar`) via a reproducible Python + Blender 4.2 pipeline into **Next.js 14 / React Three Fiber / Three.js / Rapier Physics**.
 
 > **Important Legal & Asset Notice:**  
 > This repository contains the **original source code, conversion tooling, shaders, React/Next.js browser runtime, documentation, and audit reports**.  
 > The original third-party GTA V mod archive (`d5d1bc-Star Mansion v2.rar`) and its extracted/converted binary assets (`.ydr`, `.ytd`, `.ybn`, `.ymap`, `.glb`, `.wav`) are **intentionally excluded via `.gitignore`** to respect the original mod creators (*JDeezNutz, Dekurwinator, meimeiriver, Raymax, Rechkunov*) and GitHub's file size limits.
+
+---
+
+## Visual Showcase
+
+| Exterior (Daytime) | Exterior (Nighttime) |
+| :---: | :---: |
+| ![Exterior Daytime](./reports/screenshots/exterior_daytime.png) | ![Exterior Nighttime](./reports/screenshots/exterior_nighttime.png) |
+
+| Hall of Armor (Blender Cycles 1280×720) | Living Area (Blender Cycles 1280×720) |
+| :---: | :---: |
+| ![Hall of Armor Cycles](./reports/screenshots/m4_blender_hall_of_armor.png) | ![Living Area Cycles](./reports/screenshots/m4_blender_living_area.png) |
+
+| Hall of Armor (Runtime View) | Main Living Rotunda |
+| :---: | :---: |
+| ![Hall of Armor](./reports/screenshots/hall_of_armor.png) | ![Main Living Area](./reports/screenshots/main_living_area.png) |
+
+| Workshop & Suit Bay | Underground Garage |
+| :---: | :---: |
+| ![Workshop](./reports/screenshots/workshop.png) | ![Garage](./reports/screenshots/garage.png) |
+
+| J.A.R.V.I.S. Laboratory | Exploration View |
+| :---: | :---: |
+| ![JARVIS Laboratory](./reports/screenshots/jarvis_laboratory.png) | ![Exploration](./reports/screenshots/third_person_exploration.png) |
+
+<details>
+<summary><b>Conversion Proof-of-Concept Renders</b></summary>
+
+| POC Exterior | POC Interior |
+| :---: | :---: |
+| ![POC Exterior](./reports/screenshots/poc_blender_exterior.png) | ![POC Interior](./reports/screenshots/poc_blender_interior.png) |
+
+</details>
 
 ---
 
