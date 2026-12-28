@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>STARKVERSE — Milestone 2 POC Verification Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #080D14; color: #E4F5FF; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    #canvas-wrap { width: 100vw; height: 100vh; }
+    #hud {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      background: rgba(16, 28, 41, 0.85); border: 1px solid rgba(0, 200, 232, 0.45);
+      backdrop-filter: blur(10px); padding: 14px 18px; border-radius: 6px; min-width: 310px;
+      box-shadow: 0 0 24px rgba(0, 200, 232, 0.12);
+    }
+    h1 { font-size: 13px; letter-spacing: 0.14em; color: #00C8E8; margin-bottom: 10px; text-transform: uppercase; }
+    .btn-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    button {
+      flex: 1; background: rgba(0, 200, 232, 0.12); color: #E4F5FF;
+      border: 1px solid rgba(0, 200, 232, 0.4); padding: 7px 10px; border-radius: 4px;
+      cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.15s;
+    }
+    button:hover { background: rgba(0, 200, 232, 0.25); }
+    button.active { background: #00C8E8; color: #080D14; }
+    #stats { font-size: 12px; line-height: 1.6; color: #b8d8eb; font-family: Consolas, monospace; }
+    .ok { color: #30D69A; }
+    .warn { color: #F0A64A; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="hud">
+    <h1>STARKVERSE // M2 POC VERIFIER</h1>
+    <div class="btn-row">
+      <button id="btn-ext" class="active">Exterior Shell</button>
+      <button id="btn-int">Interior Shell</button>
+      <button id="btn-wire">Wireframe</button>
+    </div>
+    <div id="stats">Initializing WebGL2...</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const wrap = document.getElementById('canvas-wrap');
+    const statsEl = document.getElementById('stats');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c1724');
+    scene.fog = new THREE.FogExp2('#0c1724', 0.0022);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.85;
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 2000);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    const sun = new THREE.DirectionalLight(0xfff4e0, 2.8);
+    sun.position.set(60, 85, 50);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -80; sun.shadow.camera.right = 80;
+    sun.shadow.camera.top = 80; sun.shadow.camera.bottom = -80;
+    scene.add(sun);
+
+    const hemi = new THREE.HemisphereLight(0x8ec8ff, 0x2a2420, 0.7);
+    scene.add(hemi);
+
+    const grid = new THREE.GridHelper(160, 32, 0x00C8E8, 0x1b2d42);
+    grid.position.y = -15.5;
+    scene.add(grid);
+
+    const loader = new GLTFLoader();
+    let currentRoot = null;
+    let wireframe = false;
+
+    const MODELS = {
+      exterior: '/assets/converted/mansion/exports/starkmansion_exterior.glb',
+      interior: '/assets/converted/mansion/exports/starkmansion_interior_shell.glb',
+    };
+
+    function setWireframe(flag) {
+      wireframe = flag;
+      if (!currentRoot) return;
+      currentRoot.traverse((o) => {
+        if (o.isMesh) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => { if (m) m.wireframe = wireframe; });
+        }
+      });
+    }
+
+    function loadModel(key) {
+      statsEl.innerHTML = `Loading <b>${key}</b> GLB...`;
+      if (currentRoot) {
+        scene.remove(currentRoot);
+        currentRoot = null;
+      }
+      const t0 = performance.now();
+      loader.load(
+        MODELS[key],
+        (gltf) => {
+          currentRoot = gltf.scene;
+          let meshes = 0, tris = 0, mats = new Set(), texs = new Set();
+          currentRoot.traverse((o) => {
+            if (o.isMesh) {
+              meshes++;
+              o.castShadow = true;
+              o.receiveShadow = true;
+              const geo = o.geometry;
+              tris += geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+              const ml = Array.isArray(o.material) ? o.material : [o.material];
+              ml.forEach((m) => {
+                if (!m) return;
+                mats.add(m.name);
+                if (m.map) texs.add(m.map.uuid);
+                if (m.normalMap) texs.add(m.normalMap.uuid);
+                if (m.roughnessMap) texs.add(m.roughnessMap.uuid);
+                m.wireframe = wireframe;
+              });
+            }
+          });
+          scene.add(currentRoot);
+
+          const box = new THREE.Box3().setFromObject(currentRoot);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          grid.position.y = box.min.y - 0.1;
+
+          const diag = size.length();
+          controls.target.copy(center);
+          camera.position.set(center.x + diag * 0.55, center.y + diag * 0.30, center.z + diag * 0.65);
+          controls.update();
+
+          const ms = (performance.now() - t0).toFixed(0);
+          statsEl.innerHTML = `
+            <div>Asset: <span class="ok">${key.toUpperCase()}</span> (${ms} ms)</div>
+            <div>Meshes: ${meshes} | Tris: ${Math.round(tris).toLocaleString()}</div>
+            <div>Materials: ${mats.size} | Textures: ${texs.size}</div>
+            <div>Size (m): ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)}</div>
+            <div>Status: <span class="ok">VERIFIED WEBGL2</span></div>
+          `;
+        },
+        undefined,
+        (err) => {
+          statsEl.innerHTML = `<span class="warn">ERROR: ${err.message || err}</span>`;
+        }
+      );
+    }
+
+    document.getElementById('btn-ext').onclick = (e) => {
+      document.getElementById('btn-ext').classList.add('active');
+      document.getElementById('btn-int').classList.remove('active');
+      loadModel('exterior');
+    };
+    document.getElementById('btn-int').onclick = (e) => {
+      document.getElementById('btn-int').classList.add('active');
+      document.getElementById('btn-ext').classList.remove('active');
+      loadModel('interior');
+    };
+    document.getElementById('btn-wire').onclick = (e) => {
+      e.target.classList.toggle('active');
+      setWireframe(!wireframe);
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('model') === 'interior' ? 'interior' : 'exterior';
+    if (initial === 'interior') {
+      document.getElementById('btn-int').classList.add('active');
+      document.getElementById('btn-ext').classList.remove('active');
+    }
+    loadModel(initial);
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+
+# Environment & local files
+.env
+.env*.local
+.DS_Store
+Thumbs.db
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+
+# Temporary Blender / conversion scratch files
+*.blend1
+*.opt.glb
+*.restored.glb
+_restore_raw/
+tex_cache_*/
+
+# Third-party GTA V mod archive & extracted/converted binary assets
+# Excluded to respect mod creator rights (no public redistribution license)
+# and GitHub file size limits. Reproduce locally via tools/conversion/ & tools/blender/.
+*.rar
+*.rpf
+assets/source/
+assets/converted/
+starkverse/apps/mansion/public/models/
+starkverse/apps/mansion/public/audio/
+starkverse/mansion-js/audio/

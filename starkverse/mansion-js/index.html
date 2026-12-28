@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARKVERSE — Malibu Point 10880 (Pure JS WebGL2)</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+
+  <!-- Entry Overlay -->
+  <div id="entry-screen" class="overlay">
+    <div class="stark-panel entry-card">
+      <div class="eyebrow">STARKVERSE // MALIBU POINT 10880 — PURE JS EDITION</div>
+      <h1>STAR MANSION</h1>
+      <p>
+        Instant-load, ultra-smooth First-Person WebGL2 reconstruction with
+        high-detail procedural PBR materials, real-time 360° coastal HDRI reflections,
+        curved glass rotunda, infinity pool terrace, underground workshop, and Hall of Armor.
+      </p>
+      <button id="btn-enter" class="btn-primary">ENTER MANSION (FPS)</button>
+      <div class="entry-meta">Instant Load • 0 MB Heavy Downloads • Pure Three.js WebGL2</div>
+    </div>
+  </div>
+
+  <!-- Minimal FPS Reticle -->
+  <div id="reticle" class="hidden"></div>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="stark-panel hud-badge">
+        <div class="eyebrow-sm">STARKVERSE // MALIBU POINT 10880</div>
+        <div id="control-hint" class="hint">Click viewport to lock mouse • WASD Move • Shift Run • Space Jump • E Interact</div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-jarvis" class="stark-panel btn-chip accent">J.A.R.V.I.S.</button>
+        <button id="btn-voice" class="stark-panel btn-chip">VOICE: ON</button>
+        <div class="stark-panel telemetry">
+          <span><small>FPS</small> <b id="stat-fps" class="ok">60</b></span>
+          <span><small>CALLS</small> <b id="stat-calls">0</b></span>
+          <span><small>TRIS</small> <b id="stat-tris">0k</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transient JARVIS Banner -->
+    <div id="banner" class="stark-panel banner hidden"></div>
+
+    <!-- Contextual Interaction Prompt -->
+    <button id="prompt" class="stark-panel prompt hidden">
+      <span class="key-badge">E</span>
+      <span id="prompt-text">Interact</span>
+    </button>
+
+    <div class="hud-bottom">
+      <div class="stark-panel control-strip">
+        <span class="strip-label">GOTO</span>
+        <button class="chip active" data-goto="living">Living Rotunda</button>
+        <button class="chip" data-goto="terrace">Infinity Pool</button>
+        <button class="chip" data-goto="courtyard">Courtyard</button>
+        <button class="chip" data-goto="workshop">Workshop</button>
+        <button class="chip" data-goto="armor">Hall of Armor</button>
+        <button class="chip" data-goto="garage">Garage Bay</button>
+      </div>
+
+      <div class="bottom-right">
+        <div class="stark-panel control-strip">
+          <span class="strip-label">TIME</span>
+          <button class="chip" data-time="day">Day</button>
+          <button class="chip active" data-time="sunset">Sunset</button>
+          <button class="chip" data-time="night">Night</button>
+        </div>
+        <div class="stark-panel control-strip">
+          <span class="strip-label">GFX</span>
+          <button class="chip" data-gfx="LOW">LOW</button>
+          <button class="chip active" data-gfx="HIGH">HIGH</button>
+          <button class="chip" data-gfx="ULTRA">ULTRA</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suit / Artifact Dossier Modal -->
+  <div id="dossier-modal" class="overlay hidden">
+    <div class="stark-panel modal-card">
+      <div class="modal-head">
+        <div>
+          <div id="dossier-sub" class="eyebrow-sm"></div>
+          <h2 id="dossier-title"></h2>
+        </div>
+        <button id="dossier-close" class="btn-chip">ESC</button>
+      </div>
+      <p id="dossier-desc" class="modal-desc"></p>
+      <div id="dossier-specs" class="spec-grid"></div>
+      <div class="modal-foot">
+        <button id="dossier-resume" class="btn-primary sm">RESUME EXPLORATION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- J.A.R.V.I.S. Control Console Modal -->
+  <div id="jarvis-modal" class="overlay hidden">
+    <div class="stark-panel modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-sm">MALIBU POINT 10880 // CENTRAL MAINFRAME</div>
+          <h2>J.A.R.V.I.S. FACILITY CONTROL</h2>
+        </div>
+        <button id="jarvis-close" class="btn-chip">ESC</button>
+      </div>
+      <div class="action-grid">
+        <button id="j-open-doors" class="action-btn">
+          <small>PERIMETER &amp; LAB</small>
+          <strong>Open All Doors</strong>
+        </button>
+        <button id="j-lock-doors" class="action-btn danger">
+          <small>SECURITY LOCKDOWN</small>
+          <strong>Seal All Doors</strong>
+        </button>
+        <button id="j-lights" class="action-btn">
+          <small>LIGHTING OVERRIDE</small>
+          <strong id="j-lights-label">Workshop Boost: OFF</strong>
+        </button>
+        <button id="j-hub" class="action-btn">
+          <small>SUIT GANTRY</small>
+          <strong id="j-hub-label">Rotary Motor: ON</strong>
+        </button>
+      </div>
+      <div class="modal-foot">
+        <span class="hint">Press E near any suit, door, car, or terminal to interact.</span>
+        <button id="jarvis-resume" class="btn-primary sm">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
