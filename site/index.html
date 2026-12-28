@@ -1,434 +1,1154 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STARKVERSE — Star Mansion 2.0.1a | Interactive 3D Reconstruction</title>
+  <title>STARKVERSE — Star Mansion 2.0.1a</title>
+  <meta name="description" content="Reverse-engineered GTA V Star Mansion 2.0.1a reconstructed in Next.js, React Three Fiber, Three.js, and Rapier Physics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
+    /* ── shadcn/ui zinc-950 design tokens ── */
     :root {
-      --bg: #080d14;
-      --panel: #101c29;
-      --panel-alt: #0c1621;
-      --cyan: #00c8e8;
-      --blue: #42a9ff;
-      --text: #e4f5ff;
-      --muted: #8fb2c9;
-      --amber: #f0a64a;
-      --success: #30d69a;
-      --border: rgba(0, 200, 232, 0.22);
+      --background: #09090b;
+      --foreground: #fafafa;
+      --card: #0c0c0f;
+      --card-hover: #111115;
+      --muted: #18181b;
+      --muted-foreground: #a1a1aa;
+      --subtle: #71717a;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --radius: 12px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; background: var(--background); }
     body {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-sans);
+      background: var(--background);
+      color: var(--foreground);
       line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       overflow-x: hidden;
     }
-    .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; }
-    a { color: var(--cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a { color: inherit; text-decoration: none; }
+    img, video { display: block; max-width: 100%; }
+    .mono { font-family: var(--font-mono); }
+    .tabular { font-variant-numeric: tabular-nums; }
 
-    /* Nav */
-    header {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 32px;
-      background: rgba(8, 13, 20, 0.78);
-      backdrop-filter: blur(12px);
+    /* ── Magic UI: DotPattern background with radial mask ── */
+    .dot-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 40%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 40%, transparent 100%);
+      opacity: 0.48;
+    }
+    .top-glow {
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1100px;
+      height: 520px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.14), rgba(14, 165, 233, 0.04) 45%, transparent 72%);
+      filter: blur(40px);
+    }
+
+    /* ── Container ── */
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Floating Pill Navbar (shadcn/ui + Magic UI glass) ── */
+    .nav-wrap {
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+    nav.pill-nav {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px 6px 16px;
+      border-radius: 9999px;
+      background: rgba(12, 12, 15, 0.72);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+      margin-right: 4px;
+    }
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .nav-link {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      padding: 6px 11px;
+      border-radius: 9999px;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .nav-link:hover {
+      color: var(--foreground);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .nav-cta {
+      font-size: 12px;
+      font-weight: 500;
+      color: #09090b;
+      background: #fafafa;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      margin-left: 4px;
+      transition: opacity 0.18s ease;
+    }
+    .nav-cta:hover { opacity: 0.88; }
+
+    /* ── Hero Section ── */
+    .hero {
+      padding: 136px 0 64px;
+      text-align: center;
+    }
+
+    /* Magic UI: AnimatedShinyText pill badge */
+    .shiny-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      margin-bottom: 24px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .shiny-badge:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .shiny-badge .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+    }
+    .shiny-text {
+      background: linear-gradient(110deg, #a1a1aa 35%, #ffffff 50%, #a1a1aa 65%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shine 4.5s linear infinite;
+    }
+    @keyframes shine {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.75rem);
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -0.045em;
+      max-width: 860px;
+      margin: 0 auto 20px;
+      background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.58) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p.lead {
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      line-height: 1.65;
+      color: var(--muted-foreground);
+      max-width: 610px;
+      margin: 0 auto 32px;
+      letter-spacing: -0.01em;
+    }
+
+    /* Buttons (shadcn/ui + Magic UI ShimmerButton) */
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 56px;
+    }
+    .shimmer-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #09090b;
+      background: #fafafa;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 30px rgba(255,255,255,0.12);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .shimmer-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(56, 189, 248, 0.35) 50%, transparent 75%);
+      transform: translateX(-100%);
+      animation: btn-sweep 3.8s ease-in-out infinite;
+    }
+    @keyframes btn-sweep {
+      0%, 40% { transform: translateX(-100%); }
+      75%, 100% { transform: translateX(100%); }
+    }
+    .shimmer-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 36px rgba(255,255,255,0.18); }
+
+    .outline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--foreground);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-strong);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .outline-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    /* ── Magic UI: BorderBeam Showcase Frame ── */
+    @property --angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+    .beam-frame {
+      position: relative;
+      border-radius: 16px;
+      padding: 1px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04));
+      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.85), 0 0 80px -25px rgba(56, 189, 248, 0.22);
+      overflow: hidden;
+    }
+    .beam-frame::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 16px;
+      background: conic-gradient(from var(--angle), transparent 0deg, transparent 295deg, rgba(56, 189, 248, 0.9) 335deg, rgba(255, 255, 255, 0.95) 352deg, transparent 360deg);
+      animation: rotate-beam 7s linear infinite;
+      z-index: 0;
+    }
+    @keyframes rotate-beam {
+      to { --angle: 360deg; }
+    }
+    .beam-inner {
+      position: relative;
+      z-index: 1;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #050507;
+    }
+    .frame-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(12, 12, 15, 0.92);
+      font-size: 11.5px;
+      color: var(--subtle);
+    }
+    .chrome-dots { display: flex; gap: 6px; }
+    .chrome-dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.12); }
+    .frame-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+    .frame-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .beam-frame:hover .frame-media img { transform: scale(1.02); }
+    .frame-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 20px 24px;
+      background: linear-gradient(180deg, transparent 58%, rgba(9, 9, 11, 0.85) 100%);
+      text-align: left;
+    }
+    .frame-caption strong { display: block; font-size: 14px; font-weight: 500; }
+    .frame-caption span { font-size: 12px; color: var(--muted-foreground); }
+
+    /* ── Magic UI: Marquee Tech Strip ── */
+    .marquee-section {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin: 48px 0 0;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+    .marquee-track {
+      display: flex;
+      gap: 44px;
+      width: max-content;
+      animation: marquee 32s linear infinite;
+    }
+    .marquee-section:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .marquee-item {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--subtle);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .marquee-item::before {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* ── Stats Row (NumberTicker) ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       border-bottom: 1px solid var(--border);
     }
-    .brand {
-      display: flex; align-items: center; gap: 10px;
-      font-size: 13px; letter-spacing: 0.22em; font-weight: 700; color: var(--text);
+    .stat-cell {
+      padding: 36px 24px;
+      text-align: center;
+      border-right: 1px solid var(--border);
     }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+    .stat-cell:last-child { border-right: none; }
+    .stat-num {
+      font-size: clamp(1.8rem, 3vw, 2.35rem);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: var(--foreground);
     }
-    nav { display: flex; gap: 22px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
-    nav a { color: var(--muted); transition: color 0.2s; }
-    nav a:hover { color: var(--cyan); text-decoration: none; }
+    .stat-label {
+      font-size: 12.5px;
+      color: var(--subtle);
+      margin-top: 4px;
+    }
 
-    /* Hero */
-    .hero {
-      position: relative; min-height: 92vh;
-      display: flex; align-items: flex-end; justify-content: flex-start;
-      padding: 110px 6vw 72px;
-      background: url("media/screenshots/m3_blender_exterior_assembled.png") center/cover no-repeat;
+    /* ── Section Header ── */
+    section.block { padding: 88px 0 0; }
+    .sec-head {
+      max-width: 640px;
+      margin-bottom: 36px;
     }
-    .hero::before {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(8,13,20,0.52) 0%, rgba(8,13,20,0.22) 45%, rgba(8,13,20,0.96) 100%);
+    .sec-eyebrow {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+      margin-bottom: 8px;
     }
-    .hero-card {
-      position: relative; z-index: 2; max-width: 720px;
-      background: rgba(16, 28, 41, 0.62); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-left: 3px solid var(--cyan);
-      border-radius: 6px; padding: 34px 38px;
-      box-shadow: 0 24px 72px rgba(0, 0, 0, 0.55);
-    }
-    .eyebrow {
-      font-size: 11px; letter-spacing: 0.3em; color: var(--cyan);
-      margin-bottom: 10px; text-transform: uppercase;
-    }
-    h1 {
-      font-size: clamp(2rem, 4.4vw, 3.3rem); line-height: 1.08;
-      letter-spacing: 0.08em; font-weight: 700; margin-bottom: 14px;
-    }
-    .hero p { color: var(--muted); font-size: 15.5px; max-width: 600px; margin-bottom: 24px; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 11px 22px; border-radius: 4px;
-      font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
-      border: 1px solid var(--cyan); transition: all 0.2s;
-    }
-    .btn-primary { background: var(--cyan); color: #051019; }
-    .btn-primary:hover { background: #38dcff; text-decoration: none; }
-    .btn-ghost { background: rgba(0, 200, 232, 0.08); color: var(--text); }
-    .btn-ghost:hover { background: rgba(0, 200, 232, 0.2); text-decoration: none; }
-
-    /* Sections */
-    section { padding: 80px 6vw; max-width: 1380px; margin: 0 auto; }
-    .sec-head { margin-bottom: 34px; }
     .sec-head h2 {
-      font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: 0.1em;
-      text-transform: uppercase; margin-top: 6px;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      margin-bottom: 10px;
     }
-    .sec-head p { color: var(--muted); max-width: 680px; margin-top: 8px; font-size: 14.5px; }
+    .sec-head p {
+      font-size: 14.5px;
+      color: var(--muted-foreground);
+      line-height: 1.65;
+    }
 
-    /* Stats bar */
-    .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 16px; margin-top: -36px; position: relative; z-index: 4;
-      padding: 0 6vw; max-width: 1380px; margin-left: auto; margin-right: auto;
+    /* ── MagicCard (mouse-tracked spotlight border & surface) ── */
+    .magic-card {
+      position: relative;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+      --mx: 50%;
+      --my: 50%;
     }
-    .stat {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 6px; padding: 18px 20px;
+    .magic-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(380px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.075), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 2;
     }
-    .stat .val { font-size: 24px; font-weight: 700; color: var(--cyan); }
-    .stat .lbl { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .magic-card:hover::before { opacity: 1; }
+    .magic-card:hover { border-color: var(--border-strong); }
 
-    /* Videos */
-    .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
-    .video-card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 6px; overflow: hidden;
+    /* ── Video Bento ── */
+    .video-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
     }
-    .video-card video { width: 100%; display: block; background: #000; aspect-ratio: 16/9; }
-    .video-meta { padding: 16px 18px; }
-    .video-meta h3 { font-size: 15px; letter-spacing: 0.05em; margin-bottom: 4px; }
-    .video-meta p { font-size: 13px; color: var(--muted); }
+    .video-card video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      object-fit: cover;
+    }
+    .video-body {
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .video-body h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 4px; }
+    .video-body p { font-size: 13px; color: var(--muted-foreground); }
+    .badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
 
-    /* Gallery */
-    .gallery {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 18px;
+    /* ── shadcn/ui Tabs + Bento Gallery ── */
+    .tabs-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--muted);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
     }
-    .shot {
-      position: relative; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 6px; overflow: hidden; cursor: pointer;
-      transition: transform 0.25s, border-color 0.25s;
+    .tab-btn {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      background: transparent;
+      border: none;
+      padding: 6px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
     }
-    .shot:hover { transform: translateY(-4px); border-color: var(--cyan); }
-    .shot img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
-    .shot-cap { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
-    .shot-cap strong { font-size: 13px; letter-spacing: 0.04em; }
-    .shot-cap span { font-size: 10px; letter-spacing: 0.14em; color: var(--cyan); text-transform: uppercase; }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn.active {
+      background: var(--background);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
 
-    /* Supercars */
-    .cars { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .car {
-      background: var(--panel-alt); border: 1px solid var(--border);
-      border-radius: 6px; padding: 20px; position: relative;
+    .bento-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
     }
-    .swatch {
-      width: 36px; height: 6px; border-radius: 3px; margin-bottom: 12px;
-      box-shadow: 0 0 12px rgba(255,255,255,0.18);
+    .shot-card { cursor: pointer; }
+    .shot-card.wide { grid-column: span 2; }
+    .shot-media { aspect-ratio: 16 / 9; overflow: hidden; background: #050507; }
+    .shot-card.wide .shot-media { aspect-ratio: 21 / 10; }
+    .shot-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .car h3 { font-size: 16px; margin-bottom: 4px; }
-    .car .code { font-size: 11px; color: var(--cyan); letter-spacing: 0.14em; margin-bottom: 10px; }
-    .car ul { list-style: none; font-size: 12.5px; color: var(--muted); }
-    .car li { padding: 2px 0; }
+    .shot-card:hover .shot-media img { transform: scale(1.04); }
+    .shot-meta {
+      padding: 13px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+    }
+    .shot-meta strong { font-size: 13.5px; font-weight: 500; letter-spacing: -0.01em; }
+    .shot-meta span { font-size: 11.5px; color: var(--subtle); }
 
-    /* Pipeline */
-    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
-    .step {
-      background: var(--panel); border: 1px solid var(--border);
-      border-top: 2px solid var(--cyan); border-radius: 6px; padding: 20px;
+    /* ── Supercars Grid ── */
+    .cars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
     }
-    .step .num { font-size: 11px; color: var(--amber); letter-spacing: 0.2em; margin-bottom: 6px; }
-    .step h3 { font-size: 15px; margin-bottom: 6px; }
-    .step p { font-size: 13px; color: var(--muted); }
+    .car-card { padding: 22px; }
+    .car-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .car-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 0 14px var(--sw, rgba(255,255,255,0.2));
+    }
+    .car-card h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .car-sub { font-size: 12px; color: var(--subtle); margin-bottom: 14px; }
+    .car-stats {
+      display: flex;
+      gap: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+    .car-stats strong { display: block; color: var(--foreground); font-weight: 600; font-size: 13px; }
 
-    /* Footer */
+    /* ── Pipeline Bento ── */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .pipe-card { padding: 22px; }
+    .pipe-step {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .pipe-card h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 8px; }
+    .pipe-card p { font-size: 13px; color: var(--muted-foreground); line-height: 1.6; }
+
+    /* ── shadcn/ui Accordion ── */
+    .accordion {
+      border-top: 1px solid var(--border);
+      margin-top: 12px;
+    }
+    .acc-item { border-bottom: 1px solid var(--border); }
+    .acc-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      background: transparent;
+      border: none;
+      color: var(--foreground);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.16s ease;
+    }
+    .acc-trigger:hover { color: var(--accent); }
+    .acc-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--subtle);
+      transition: transform 0.22s ease;
+    }
+    .acc-item.open .acc-chevron { transform: rotate(180deg); }
+    .acc-panel {
+      display: none;
+      padding: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--muted-foreground);
+      line-height: 1.65;
+      max-width: 760px;
+    }
+    .acc-item.open .acc-panel { display: block; }
+    .acc-panel code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--muted);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Footer ── */
     footer {
-      border-top: 1px solid var(--border); padding: 36px 6vw;
-      color: var(--muted); font-size: 12.5px; text-align: center;
-      background: rgba(8, 13, 20, 0.9);
+      margin-top: 96px;
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      position: relative;
+      z-index: 1;
     }
-    footer p + p { margin-top: 6px; }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a:hover { color: var(--foreground); }
 
-    /* Lightbox */
-    #lightbox {
-      position: fixed; inset: 0; z-index: 100; display: none;
-      align-items: center; justify-content: center; flex-direction: column;
-      background: rgba(4, 8, 14, 0.94); backdrop-filter: blur(8px); padding: 24px;
+    /* ── Dialog / Lightbox ── */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
-    #lightbox.open { display: flex; }
-    #lightbox img { max-width: 92vw; max-height: 80vh; border-radius: 6px; border: 1px solid var(--border); }
-    #lightbox .lb-bar {
-      margin-top: 14px; display: flex; align-items: center; gap: 18px;
-      font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    .dialog-backdrop.open { display: flex; }
+    .dialog-content {
+      width: min(1120px, 94vw);
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85);
     }
-    .lb-btn {
-      background: var(--panel); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 14px; border-radius: 4px; cursor: pointer; font-size: 11px;
+    .dialog-img-wrap { background: #000; display: flex; justify-content: center; }
+    .dialog-img-wrap img { max-height: 76vh; width: auto; object-fit: contain; }
+    .dialog-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      gap: 12px;
     }
-    .lb-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .dialog-bar strong { font-size: 13.5px; font-weight: 500; }
+    .dialog-bar .meta { font-size: 12px; color: var(--subtle); margin-left: 8px; }
+    .dlg-actions { display: flex; gap: 6px; }
+    .dlg-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--foreground);
+      background: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .dlg-btn:hover { border-color: var(--border-strong); background: #222226; }
 
-    @media (max-width: 720px) {
-      header { padding: 12px 18px; }
-      nav { gap: 12px; font-size: 10px; }
-      .hero-card { padding: 24px; }
+    /* ── Responsive ── */
+    @media (max-width: 960px) {
+      .video-grid { grid-template-columns: 1fr; }
+      .bento-gallery { grid-template-columns: repeat(2, 1fr); }
+      .shot-card.wide { grid-column: span 2; }
+      .cars-grid { grid-template-columns: repeat(2, 1fr); }
+      .pipeline-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat-cell:nth-child(2) { border-right: none; }
+      .stat-cell:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+    }
+    @media (max-width: 640px) {
+      .nav-link { display: none; }
+      .hero { padding-top: 112px; }
+      .bento-gallery, .cars-grid, .pipeline-grid { grid-template-columns: 1fr; }
+      .shot-card.wide { grid-column: span 1; }
+      .shot-card.wide .shot-media { aspect-ratio: 16 / 9; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand"><span class="dot"></span><span class="mono">STARKVERSE</span></div>
-    <nav class="mono">
-      <a href="#videos">Walkthrough</a>
-      <a href="#gallery">Gallery</a>
-      <a href="#supercars">Supercars</a>
-      <a href="#pipeline">Pipeline</a>
-      <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener">GitHub</a>
+  <div class="dot-bg"></div>
+  <div class="top-glow"></div>
+
+  <!-- Floating Pill Navbar -->
+  <div class="nav-wrap">
+    <nav class="pill-nav" aria-label="Primary">
+      <a href="#" class="nav-brand"><span class="nav-dot"></span>STARKVERSE</a>
+      <a href="#walkthrough" class="nav-link">Walkthrough</a>
+      <a href="#gallery" class="nav-link">Gallery</a>
+      <a href="#supercars" class="nav-link">Supercars</a>
+      <a href="#pipeline" class="nav-link">Pipeline</a>
+      <a href="#specs" class="nav-link">FAQ</a>
+      <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener" class="nav-cta">GitHub ↗</a>
     </nav>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="container">
+      <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener" class="shiny-badge">
+        <span class="pill-dot"></span>
+        <span class="shiny-text">Phase 1 · Star Mansion 2.0.1a</span>
+        <span>→</span>
+      </a>
+
+      <h1>Tony Stark’s Malibu Mansion, rebuilt for the web.</h1>
+      <p class="lead">
+        A reverse-engineered GTA V cliffside estate running as an interactive first-person WebGL2
+        world — with the Hall of Armor, Vision Mind Stone hologram, Fresnel Pacific Ocean, and
+        six Gen9 Enhanced supercars.
+      </p>
+
+      <div class="cta-row">
+        <a href="#walkthrough" class="shimmer-btn">Watch Walkthrough <span>→</span></a>
+        <a href="#gallery" class="outline-btn">Browse Renders</a>
+        <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener" class="outline-btn">View Source ↗</a>
+      </div>
+
+      <!-- BorderBeam Hero Frame -->
+      <div class="beam-frame">
+        <div class="beam-inner">
+          <div class="frame-chrome mono">
+            <div class="chrome-dots"><span></span><span></span><span></span></div>
+            <span>starkverse.app // malibu-point-10880</span>
+            <span>WebGL2 · ACES</span>
+          </div>
+          <div class="frame-media">
+            <img src="media/screenshots/m3_blender_exterior_assembled.png" alt="Star Mansion Malibu Exterior" />
+            <div class="frame-overlay">
+              <div class="frame-caption">
+                <strong>Malibu Cliffside Estate</strong>
+                <span>Assembled YMAP exterior · Blender 4.2 Cycles 1280×720</span>
+              </div>
+              <span class="badge mono">1280×720</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <div class="hero">
-    <div class="hero-card">
-      <div class="eyebrow mono">STARKVERSE // MALIBU POINT 10880</div>
-      <h1>STAR MANSION 2.0.1a</h1>
-      <p>
-        Reverse-engineered GTA V Malibu cliffside estate reconstructed as a cinematic, first-person
-        browser 3D experience — complete with the Hall of Armor, Vision Mind Stone hologram,
-        reflective Pacific Ocean, ridged Santa Monica canyons, and 6 Gen9 Enhanced supercars.
-      </p>
-      <div class="btn-row">
-        <a class="btn btn-primary mono" href="#videos">Watch Walkthrough</a>
-        <a class="btn btn-ghost mono" href="#gallery">Explore Renders</a>
-        <a class="btn btn-ghost mono" href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener">View Source on GitHub</a>
+  <!-- Tech Marquee -->
+  <div class="marquee-section" aria-label="Technology Stack">
+    <div class="marquee-track">
+      <span class="marquee-item">Next.js 14</span>
+      <span class="marquee-item">React Three Fiber</span>
+      <span class="marquee-item">Three.js WebGL2</span>
+      <span class="marquee-item">Rapier Physics</span>
+      <span class="marquee-item">Blender 4.2</span>
+      <span class="marquee-item">Draco C++ Level-6</span>
+      <span class="marquee-item">Gen9 DX12 Decoders</span>
+      <span class="marquee-item">Custom GLSL Shaders</span>
+      <span class="marquee-item">Zustand</span>
+      <span class="marquee-item">Cloudflare Workers</span>
+      <span class="marquee-item">Next.js 14</span>
+      <span class="marquee-item">React Three Fiber</span>
+      <span class="marquee-item">Three.js WebGL2</span>
+      <span class="marquee-item">Rapier Physics</span>
+      <span class="marquee-item">Blender 4.2</span>
+      <span class="marquee-item">Draco C++ Level-6</span>
+      <span class="marquee-item">Gen9 DX12 Decoders</span>
+      <span class="marquee-item">Custom GLSL Shaders</span>
+      <span class="marquee-item">Zustand</span>
+      <span class="marquee-item">Cloudflare Workers</span>
+    </div>
+  </div>
+
+  <!-- Stats Strip (NumberTicker) -->
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="stat-num tabular" data-target="414">0</div>
+        <div class="stat-label">RSC7 Resources Parsed</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num tabular" data-target="1012">0</div>
+        <div class="stat-label">Unique Textures Decoded</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num tabular" data-target="1.21" data-decimals="2" data-suffix="M">0</div>
+        <div class="stat-label">Supercar Triangles</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num tabular" data-target="60" data-suffix=" FPS">0</div>
+        <div class="stat-label">Runtime Target</div>
       </div>
     </div>
   </div>
 
-  <div class="stats">
-    <div class="stat"><div class="val mono">414</div><div class="lbl">RSC7 Resources Parsed</div></div>
-    <div class="stat"><div class="val mono">1,012</div><div class="lbl">Decoded Unique Textures</div></div>
-    <div class="stat"><div class="val mono">1.21M</div><div class="lbl">Supercar Triangles (6 Cars)</div></div>
-    <div class="stat"><div class="val mono">60 FPS</div><div class="lbl">Target WebGL2 Runtime</div></div>
-  </div>
-
-  <section id="videos">
-    <div class="sec-head">
-      <div class="eyebrow mono">CINEMATIC REELS // 1280×720 H.264</div>
-      <h2>Walkthrough Showcase Videos</h2>
-      <p>Smooth 30fps showcase reels compiled directly from the Blender 4.2 Cycles and runtime renders in this repository.</p>
-    </div>
-    <div class="video-grid">
-      <div class="video-card">
-        <video controls preload="metadata" poster="media/screenshots/m3_blender_exterior_assembled.png">
-          <source src="media/videos/stark_mansion_full_walkthrough.mp4" type="video/mp4" />
-        </video>
-        <div class="video-meta">
-          <h3>Full Mansion Walkthrough</h3>
-          <p>Malibu exterior (day &amp; night), living rotunda, Hall of Armor, workshop, garage, and J.A.R.V.I.S. laboratory.</p>
+  <main class="container">
+    <!-- Walkthrough Videos -->
+    <section id="walkthrough" class="block">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Motion Reels</div>
+        <h2>Walkthrough Videos</h2>
+        <p>Smooth 1280×720 H.264 showcase reels compiled from the Blender Cycles and runtime captures in this repository.</p>
+      </div>
+      <div class="video-grid">
+        <div class="magic-card video-card">
+          <video controls preload="metadata" poster="media/screenshots/m3_blender_exterior_assembled.png">
+            <source src="media/videos/stark_mansion_full_walkthrough.mp4" type="video/mp4" />
+          </video>
+          <div class="video-body">
+            <div>
+              <h3>Full Mansion Walkthrough</h3>
+              <p>Exterior day &amp; night, living rotunda, Hall of Armor, workshop, garage, and J.A.R.V.I.S. lab.</p>
+            </div>
+            <span class="badge mono">4.2 MB</span>
+          </div>
+        </div>
+        <div class="magic-card video-card">
+          <video controls preload="metadata" poster="media/screenshots/m4_blender_hall_of_armor.png">
+            <source src="media/videos/stark_mansion_exterior_to_armor.mp4" type="video/mp4" />
+          </video>
+          <div class="video-body">
+            <div>
+              <h3>Exterior to Armor Vault</h3>
+              <p>Short highlight reel moving from the cliffside terrace into the illuminated Mark II–VI vault.</p>
+            </div>
+            <span class="badge mono">1.6 MB</span>
+          </div>
         </div>
       </div>
-      <div class="video-card">
-        <video controls preload="metadata" poster="media/screenshots/m4_blender_hall_of_armor.png">
-          <source src="media/videos/stark_mansion_exterior_to_armor.mp4" type="video/mp4" />
-        </video>
-        <div class="video-meta">
-          <h3>Exterior → Hall of Armor Highlight</h3>
-          <p>Fast cinematic transition from the Malibu cliffside estate straight into the illuminated armor vault.</p>
+    </section>
+
+    <!-- Gallery with shadcn/ui Tabs -->
+    <section id="gallery" class="block">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Visual Archive</div>
+        <h2>High-Resolution Renders</h2>
+        <p>Filter by zone or open any frame in the full-screen lightbox with keyboard navigation.</p>
+      </div>
+
+      <div class="tabs-bar" role="tablist" aria-label="Filter renders">
+        <button class="tab-btn active" data-filter="all">All</button>
+        <button class="tab-btn" data-filter="exterior">Exterior</button>
+        <button class="tab-btn" data-filter="interior">Interior</button>
+        <button class="tab-btn" data-filter="workshop">Workshop &amp; Armor</button>
+        <button class="tab-btn" data-filter="poc">POC</button>
+      </div>
+
+      <div class="bento-gallery" id="galleryGrid"></div>
+    </section>
+
+    <!-- Supercars -->
+    <section id="supercars" class="block">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Gen9 Enhanced · vehicles.rpf</div>
+        <h2>Courtyard Supercar Lineup</h2>
+        <p>
+          Decoded directly from GTA V Enhanced <code>.yft</code> and <code>grcTextureDX12</code> <code>.ytd</code>
+          archives — paired with forged 10-spoke wheels, cross-drilled rotors, woven 2×2 carbon fiber,
+          and two-stage metallic pearl clearcoat.
+        </p>
+      </div>
+      <div class="cars-grid">
+        <div class="magic-card car-card">
+          <div class="car-top">
+            <span class="car-swatch" style="background:#11469c;--sw:rgba(17,70,156,0.7);"></span>
+            <span class="badge mono">adder.glb</span>
+          </div>
+          <h3>Bugatti Veyron</h3>
+          <div class="car-sub">Grilles, badges, aluminium &amp; dials</div>
+          <div class="car-stats tabular">
+            <div><strong>68,476</strong>Triangles</div>
+            <div><strong>21</strong>OEM Textures</div>
+            <div><strong>0.45 MB</strong>Draco</div>
+          </div>
+        </div>
+        <div class="magic-card car-card">
+          <div class="car-top">
+            <span class="car-swatch" style="background:#26262a;border-color:#f97316;--sw:rgba(249,115,22,0.55);"></span>
+            <span class="badge mono">zentorno.glb</span>
+          </div>
+          <h3>Lamborghini Sesto Elemento</h3>
+          <div class="car-sub">Carbon weave, leather, wood &amp; gauges</div>
+          <div class="car-stats tabular">
+            <div><strong>68,759</strong>Triangles</div>
+            <div><strong>13</strong>OEM Textures</div>
+            <div><strong>0.49 MB</strong>Draco</div>
+          </div>
+        </div>
+        <div class="magic-card car-card">
+          <div class="car-top">
+            <span class="car-swatch" style="background:#ea580c;--sw:rgba(234,88,12,0.65);"></span>
+            <span class="badge mono">t20.glb</span>
+          </div>
+          <h3>McLaren</h3>
+          <div class="car-sub">Stitching, badges, caliper logo &amp; HUD</div>
+          <div class="car-stats tabular">
+            <div><strong>382,624</strong>Triangles</div>
+            <div><strong>32</strong>OEM Textures</div>
+            <div><strong>1.74 MB</strong>Draco</div>
+          </div>
+        </div>
+        <div class="magic-card car-card">
+          <div class="car-top">
+            <span class="car-swatch" style="background:#d4d4d8;--sw:rgba(212,212,216,0.5);"></span>
+            <span class="badge mono">osiris.glb</span>
+          </div>
+          <h3>Pagani Huayra</h3>
+          <div class="car-sub">Alcantara, bolts, cockpit belt &amp; optics</div>
+          <div class="car-stats tabular">
+            <div><strong>119,991</strong>Triangles</div>
+            <div><strong>36</strong>OEM Textures</div>
+            <div><strong>1.54 MB</strong>Draco</div>
+          </div>
+        </div>
+        <div class="magic-card car-card">
+          <div class="car-top">
+            <span class="car-swatch" style="background:#dc2626;--sw:rgba(220,38,38,0.65);"></span>
+            <span class="badge mono">turismor.glb</span>
+          </div>
+          <h3>LaFerrari</h3>
+          <div class="car-sub">Metallic pearl clearcoat &amp; smoked glass</div>
+          <div class="car-stats tabular">
+            <div><strong>409,070</strong>Triangles</div>
+            <div><strong>PBR</strong>Material</div>
+            <div><strong>1.93 MB</strong>Draco</div>
+          </div>
+        </div>
+        <div class="magic-card car-card">
+          <div class="car-top">
+            <span class="car-swatch" style="background:#f4f4f5;--sw:rgba(244,244,245,0.45);"></span>
+            <span class="badge mono">entity2.glb</span>
+          </div>
+          <h3>Koenigsegg</h3>
+          <div class="car-sub">Iridescent pearl white &amp; 2×2 carbon</div>
+          <div class="car-stats tabular">
+            <div><strong>161,140</strong>Triangles</div>
+            <div><strong>PBR</strong>Material</div>
+            <div><strong>0.80 MB</strong>Draco</div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="gallery">
-    <div class="sec-head">
-      <div class="eyebrow mono">HIGH-RESOLUTION RENDERS</div>
-      <h2>Visual Showcase Gallery</h2>
-      <p>Click any render to open the full-screen lightbox viewer. Use Left/Right arrow keys to navigate.</p>
-    </div>
-    <div class="gallery" id="galleryGrid"></div>
-  </section>
+    <!-- Pipeline -->
+    <section id="pipeline" class="block">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Engineering</div>
+        <h2>Asset Pipeline</h2>
+        <p>Clean separation between offline GTA V reverse-engineering scripts and the real-time browser runtime.</p>
+      </div>
+      <div class="pipeline-grid">
+        <div class="magic-card pipe-card">
+          <span class="pipe-step mono">01 / EXTRACT</span>
+          <h3>RPF7 &amp; RSC7</h3>
+          <p>Python parsers for unencrypted <code>OPEN</code> archives, Gen8 world meshes, and Gen9 Enhanced vehicle packs.</p>
+        </div>
+        <div class="magic-card pipe-card">
+          <span class="pipe-step mono">02 / CONVERT</span>
+          <h3>Blender 4.2</h3>
+          <p>Zero-decimation GLB exports with WebP textures, Draco Level-6 compression, and welded collision bounds.</p>
+        </div>
+        <div class="magic-card pipe-card">
+          <span class="pipe-step mono">03 / SHADE</span>
+          <h3>GLSL &amp; PBR</h3>
+          <p>Fresnel ocean reflections, Vision Mind Stone beam, Hall of Armor LED vault, and procedural automotive maps.</p>
+        </div>
+        <div class="magic-card pipe-card">
+          <span class="pipe-step mono">04 / RUNTIME</span>
+          <h3>FPS Engine</h3>
+          <p>Next.js 14, React Three Fiber, and Rapier physics with dual-ray wall stopping and floor occlusion culling.</p>
+        </div>
+      </div>
+    </section>
 
-  <section id="supercars">
-    <div class="sec-head">
-      <div class="eyebrow mono">GEN9 ENHANCED (.YFT + .YTD)</div>
-      <h2>Courtyard Supercar Lineup</h2>
-      <p>
-        Extracted from GTA V Enhanced <code>vehicles.rpf</code> using custom Gen9 <code>VBUF/IBUF</code>,
-        <code>TXEX</code> shader bindings, and <code>grcTextureDX12</code> decoders — parked on the
-        concrete Statue Plaza with forged 10-spoke wheels, carbon-ceramic rotors, 2×2 twill carbon fiber,
-        and two-stage metallic pearl clearcoat.
-      </p>
-    </div>
-    <div class="cars">
-      <div class="car">
-        <div class="swatch" style="background:#11469c;"></div>
-        <h3>Bugatti Veyron</h3>
-        <div class="code mono">adder.glb • 0.45 MB</div>
-        <ul>
-          <li>68,476 triangles</li>
-          <li><strong>21 real OEM textures</strong> embedded (57/57 decoded)</li>
-          <li>Grille, badges, aluminium &amp; gauges</li>
-        </ul>
+    <!-- FAQ / Accordion -->
+    <section id="specs" class="block">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Details</div>
+        <h2>Technical Notes</h2>
       </div>
-      <div class="car">
-        <div class="swatch" style="background:#1b1f26; border:1px solid #f05a14;"></div>
-        <h3>Lamborghini Sesto Elemento</h3>
-        <div class="code mono">zentorno.glb • 0.49 MB</div>
-        <ul>
-          <li>68,759 triangles</li>
-          <li><strong>13 real OEM textures</strong> embedded (56/56 decoded)</li>
-          <li>Carbon weave, wood, leather &amp; dials</li>
-        </ul>
+      <div class="accordion">
+        <div class="acc-item open">
+          <button class="acc-trigger">
+            Why are raw GTA V assets not hosted directly in the repository?
+            <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="acc-panel">
+            Original third-party mod binaries (<code>.rar</code>, <code>.rpf</code>, <code>.glb</code>, <code>.ydr</code>, <code>.ytd</code>, <code>.wav</code>) are excluded via <code>.gitignore</code> to respect the original mod creators and GitHub file size limits. All Python and Blender conversion scripts are included under <code>tools/</code> so you can reproduce the assets locally from your own copy.
+          </div>
+        </div>
+        <div class="acc-item">
+          <button class="acc-trigger">
+            How do I run the interactive first-person 3D app locally?
+            <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="acc-panel">
+            Clone the repo, run <code>cd starkverse/apps/mansion &amp;&amp; npm install &amp;&amp; npx next dev -p 3088</code>, and open <code>http://localhost:3088</code>. Use <code>WASD</code> to move, <code>Shift</code> to sprint, <code>Space</code> to jump, <code>E</code> to interact, and <code>F</code> for the visor lamp.
+          </div>
+        </div>
+        <div class="acc-item">
+          <button class="acc-trigger">
+            What design system powers this showcase page?
+            <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="acc-panel">
+            Built with <code>shadcn/ui</code> visual tokens (zinc-950 canvas, hairline borders, crisp Inter/Geist typography, Tabs, Dialog, Accordion) and <code>Magic UI</code> motion primitives (<code>BorderBeam</code>, <code>DotPattern</code>, <code>AnimatedShinyText</code>, <code>ShimmerButton</code>, <code>Marquee</code>, <code>MagicCard</code> spotlight, <code>BentoGrid</code>, <code>NumberTicker</code>) implemented in lightweight zero-dependency HTML/CSS/JS for instant edge delivery on Cloudflare Workers.
+          </div>
+        </div>
       </div>
-      <div class="car">
-        <div class="swatch" style="background:#e8630c;"></div>
-        <h3>McLaren</h3>
-        <div class="code mono">t20.glb • 1.74 MB</div>
-        <ul>
-          <li>382,624 triangles</li>
-          <li><strong>32 real OEM textures</strong> embedded (90/93 bound)</li>
-          <li>Stitching, badges, caliper logo &amp; HUD</li>
-        </ul>
-      </div>
-      <div class="car">
-        <div class="swatch" style="background:#cdd5df;"></div>
-        <h3>Pagani Huayra</h3>
-        <div class="code mono">osiris.glb • 1.54 MB</div>
-        <ul>
-          <li>119,991 triangles</li>
-          <li><strong>36 real OEM textures</strong> embedded (66/67 bound)</li>
-          <li>Alcantara, bolts, cockpit belt &amp; optics</li>
-        </ul>
-      </div>
-      <div class="car">
-        <div class="swatch" style="background:#b81118;"></div>
-        <h3>LaFerrari</h3>
-        <div class="code mono">turismor.glb • 1.93 MB</div>
-        <ul>
-          <li>409,070 triangles</li>
-          <li>Metallic pearl clearcoat + smoked glass</li>
-          <li>Cross-drilled rotors &amp; quad exhausts</li>
-        </ul>
-      </div>
-      <div class="car">
-        <div class="swatch" style="background:#eef2f6;"></div>
-        <h3>Koenigsegg</h3>
-        <div class="code mono">entity2.glb • 0.80 MB</div>
-        <ul>
-          <li>161,140 triangles</li>
-          <li>Iridescent pearl white + 2×2 carbon</li>
-          <li>Forged 10-spoke wheels &amp; Brembo calipers</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section id="pipeline">
-    <div class="sec-head">
-      <div class="eyebrow mono">ARCHITECTURE &amp; ENGINEERING</div>
-      <h2>End-to-End Pipeline</h2>
-      <p>Clean separation between offline GTA V reverse-engineering tools and the real-time browser runtime.</p>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <div class="num mono">STAGE 01</div>
-        <h3>RPF7 / RSC7 Extraction</h3>
-        <p>Pure-Python extractors for unencrypted <code>OPEN</code> archives, Gen8 <code>.ydr/.ytd/.ybn/.ymap</code> and Gen9 Enhanced <code>.yft/.ytd</code> vehicle packs.</p>
-      </div>
-      <div class="step">
-        <div class="num mono">STAGE 02</div>
-        <h3>Blender 4.2 Conversion</h3>
-        <p>Zero-decimation GLB exports with WebP textures, Draco C++ Level-6 mesh compression, and welded player-mover collision meshes.</p>
-      </div>
-      <div class="step">
-        <div class="num mono">STAGE 03</div>
-        <h3>Custom Shaders &amp; PBR</h3>
-        <p>Fresnel reflective Pacific Ocean, Vision Mind Stone volumetric beam &amp; neural sphere, Hall of Armor vertical LED vault, and procedural automotive PBR.</p>
-      </div>
-      <div class="step">
-        <div class="num mono">STAGE 04</div>
-        <h3>FPS Runtime &amp; Physics</h3>
-        <p>Next.js 14, React Three Fiber, Three.js, Zustand, and Rapier physics with dual-ray anti-wall-phasing, floor occlusion culling, and adaptive DPR.</p>
-      </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
   <footer>
-    <p class="mono">STARKVERSE // PHASE 1 — STAR MANSION 2.0.1a</p>
-    <p>
-      Original source code, shaders, docs, and conversion scripts by
-      <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener">bhatiagauransh42-design</a>.
-      Third-party GTA V mod binaries are excluded from version control to respect original creator rights.
-    </p>
+    <div class="container footer-inner">
+      <span>© 2026 STARKVERSE · Built by <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener">bhatiagauransh42-design</a></span>
+      <div class="footer-links">
+        <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://bhatiagauransh42-design.github.io/starkverse-mansion/" target="_blank" rel="noopener">GitHub Pages</a>
+        <a href="#walkthrough">Walkthrough</a>
+        <a href="#gallery">Gallery</a>
+      </div>
+    </div>
   </footer>
 
-  <div id="lightbox">
-    <img id="lbImg" src="" alt="" />
-    <div class="lb-bar mono">
-      <button class="lb-btn" id="lbPrev">← Prev</button>
-      <span id="lbTitle"></span>
-      <button class="lb-btn" id="lbNext">Next →</button>
-      <button class="lb-btn" id="lbClose">Close ✕</button>
+  <!-- shadcn/ui style Dialog Lightbox -->
+  <div class="dialog-backdrop" id="lightbox" role="dialog" aria-modal="true">
+    <div class="dialog-content">
+      <div class="dialog-img-wrap">
+        <img id="lbImg" src="" alt="" />
+      </div>
+      <div class="dialog-bar">
+        <div>
+          <strong id="lbTitle"></strong>
+          <span class="meta mono" id="lbMeta"></span>
+        </div>
+        <div class="dlg-actions">
+          <button class="dlg-btn" id="lbPrev">← Prev</button>
+          <button class="dlg-btn" id="lbNext">Next →</button>
+          <button class="dlg-btn" id="lbClose">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     const SHOTS = [
-      { file: "m3_blender_exterior_assembled.png", title: "Malibu Exterior (Assembled)", tag: "Cycles 1280×720" },
-      { file: "m4_blender_hall_of_armor.png", title: "Hall of Armor Vault", tag: "Cycles 1280×720" },
-      { file: "m4_blender_living_area.png", title: "Main Living Rotunda", tag: "Cycles 1280×720" },
-      { file: "exterior_daytime.png", title: "Exterior Daytime", tag: "Daylight" },
-      { file: "exterior_nighttime.png", title: "Exterior Nighttime", tag: "Night Stealth" },
-      { file: "hall_of_armor.png", title: "Hall of Armor", tag: "Runtime" },
-      { file: "main_living_area.png", title: "Living Area", tag: "Runtime" },
-      { file: "workshop.png", title: "Workshop & Suit Bay", tag: "Sub-Level" },
-      { file: "garage.png", title: "Underground Garage", tag: "Vehicle Bay" },
-      { file: "jarvis_laboratory.png", title: "J.A.R.V.I.S. Laboratory", tag: "AI Core" },
-      { file: "third_person_exploration.png", title: "Exploration View", tag: "Showcase" },
-      { file: "poc_blender_exterior.png", title: "POC Exterior Conversion", tag: "Milestone 2" },
+      { file: "m3_blender_exterior_assembled.png", title: "Malibu Exterior (Assembled)", tag: "Cycles · 1280×720", cat: "exterior", wide: true },
+      { file: "exterior_daytime.png", title: "Exterior Daytime", tag: "Daylight", cat: "exterior" },
+      { file: "m4_blender_hall_of_armor.png", title: "Hall of Armor Vault", tag: "Cycles · 1280×720", cat: "workshop", wide: true },
+      { file: "exterior_nighttime.png", title: "Exterior Nighttime", tag: "Night", cat: "exterior" },
+      { file: "m4_blender_living_area.png", title: "Main Living Rotunda", tag: "Cycles · 1280×720", cat: "interior", wide: true },
+      { file: "hall_of_armor.png", title: "Hall of Armor", tag: "Runtime", cat: "workshop" },
+      { file: "main_living_area.png", title: "Living Area", tag: "Runtime", cat: "interior" },
+      { file: "workshop.png", title: "Workshop & Suit Bay", tag: "Sub-Level", cat: "workshop" },
+      { file: "garage.png", title: "Underground Garage", tag: "Vehicle Bay", cat: "workshop" },
+      { file: "jarvis_laboratory.png", title: "J.A.R.V.I.S. Laboratory", tag: "AI Core", cat: "interior" },
+      { file: "third_person_exploration.png", title: "Exploration View", tag: "Showcase", cat: "exterior" },
+      { file: "poc_blender_exterior.png", title: "POC Exterior Conversion", tag: "Milestone 2", cat: "poc" },
+      { file: "poc_blender_interior.png", title: "POC Interior Conversion", tag: "Milestone 2", cat: "poc" },
     ];
 
     const grid = document.getElementById("galleryGrid");
+    let visibleShots = [...SHOTS];
+    let current = 0;
+
+    function attachSpotlight(el) {
+      el.addEventListener("mousemove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    }
+
+    function renderGallery(filter) {
+      visibleShots = filter === "all" ? SHOTS : SHOTS.filter((s) => s.cat === filter);
+      grid.innerHTML = "";
+      visibleShots.forEach((s, i) => {
+        const card = document.createElement("div");
+        card.className = `magic-card shot-card${filter === "all" && s.wide ? " wide" : ""}`;
+        card.innerHTML = `
+          <div class="shot-media"><img loading="lazy" src="media/screenshots/${s.file}" alt="${s.title}" /></div>
+          <div class="shot-meta"><strong>${s.title}</strong><span class="mono">${s.tag}</span></div>`;
+        card.onclick = () => openLB(i);
+        attachSpotlight(card);
+        grid.appendChild(card);
+      });
+    }
+    renderGallery("all");
+
+    document.querySelectorAll(".magic-card").forEach(attachSpotlight);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderGallery(btn.dataset.filter);
+      });
+    });
+
+    // Lightbox Dialog
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lbImg");
     const lbTitle = document.getElementById("lbTitle");
-    let current = 0;
-
-    SHOTS.forEach((s, i) => {
-      const card = document.createElement("div");
-      card.className = "shot";
-      card.innerHTML = `<img loading="lazy" src="media/screenshots/${s.file}" alt="${s.title}">
-        <div class="shot-cap"><strong>${s.title}</strong><span class="mono">${s.tag}</span></div>`;
-      card.onclick = () => openLB(i);
-      grid.appendChild(card);
-    });
-
+    const lbMeta = document.getElementById("lbMeta");
     function openLB(i) {
-      current = (i + SHOTS.length) % SHOTS.length;
-      lbImg.src = `media/screenshots/${SHOTS[current].file}`;
-      lbTitle.textContent = `${SHOTS[current].title} (${current + 1}/${SHOTS.length})`;
+      current = (i + visibleShots.length) % visibleShots.length;
+      const item = visibleShots[current];
+      lbImg.src = `media/screenshots/${item.file}`;
+      lbImg.alt = item.title;
+      lbTitle.textContent = item.title;
+      lbMeta.textContent = `${item.tag} · ${current + 1}/${visibleShots.length}`;
       lb.classList.add("open");
     }
     document.getElementById("lbPrev").onclick = () => openLB(current - 1);
@@ -441,6 +1161,34 @@
       if (e.key === "ArrowLeft") openLB(current - 1);
       if (e.key === "ArrowRight") openLB(current + 1);
     });
+
+    // Accordion
+    document.querySelectorAll(".acc-trigger").forEach((tr) => {
+      tr.addEventListener("click", () => tr.parentElement.classList.toggle("open"));
+    });
+
+    // Magic UI: NumberTicker on scroll
+    const tickerIO = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        tickerIO.unobserve(el);
+        const target = parseFloat(el.dataset.target);
+        const dec = parseInt(el.dataset.decimals || "0", 10);
+        const suffix = el.dataset.suffix || "";
+        const start = performance.now();
+        const dur = 1100;
+        function tick(now) {
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const val = target * eased;
+          el.textContent = (dec ? val.toFixed(dec) : Math.round(val).toLocaleString()) + suffix;
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.4 });
+    document.querySelectorAll(".stat-num").forEach((n) => tickerIO.observe(n));
   </script>
 </body>
 </html>
