@@ -271,7 +271,7 @@ def main():
         if not p.exists():
             raise FileNotFoundError(f"Missing required frame: {p}")
 
-    tmp_raw = R4K / "_raw_4k.mp4"
+    tmp_raw = R4K / "_raw_4k.avi"
     tmp_wav = R4K / "_beat_4k.wav"
     synthesize_punchy_beat(tmp_wav, bpm=96.0)
 
@@ -283,8 +283,8 @@ def main():
     stride = (remaining - xfade) // n
     clip_len = stride + xfade
 
-    # Step 1: Write 4K frames directly to E:\ with cv2.VideoWriter (no simultaneous ffmpeg OOM!)
-    writer = cv2.VideoWriter(str(tmp_raw), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W, H))
+    # Step 1: Write exact 900 4K frames to E:\ using MJPG AVI (avoids OpenCV mp4v 4K frame drop bug!)
+    writer = cv2.VideoWriter(str(tmp_raw), cv2.VideoWriter_fourcc(*"MJPG"), FPS, (W, H))
 
     written = 0
     for i in range(intro_frames):
@@ -349,13 +349,15 @@ def main():
     ffmpeg_log = R4K / "_ffmpeg_4k.log"
     cmd = [
         "ffmpeg", "-y",
+        "-threads", "1",
         "-i", str(tmp_raw),
         "-i", str(tmp_wav),
+        "-filter_threads", "1",
         "-c:v", "libx264",
-        "-preset", "veryfast",
+        "-preset", "ultrafast",
         "-crf", "20",
-        "-threads", "2",
-        "-x264-params", "rc-lookahead=10:lookahead-threads=1",
+        "-threads", "1",
+        "-x264-params", "rc-lookahead=4:sync-lookahead=0:threads=1",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "192k",
