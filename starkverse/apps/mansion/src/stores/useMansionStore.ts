@@ -28,6 +28,19 @@ export interface CustomGraphicsOverrides {
  */
 export const playerPosRef = { x: -3.0, y: 34.05, z: -6.0 };
 
+/**
+ * Shared mutable touch-input ref — read directly inside useFrame
+ * so Android joystick & look drag run at 60 FPS with ZERO React re-renders!
+ */
+export const mobileInputRef = {
+  fwd: 0,
+  str: 0,
+  lookX: 0,
+  lookY: 0,
+  sprint: false,
+  jumpRequested: false,
+};
+
 const PRESET_DEFAULTS: Record<GraphicsPreset, CustomGraphicsOverrides> = {
   LOW: {
     shadowsEnabled: false,
@@ -78,6 +91,8 @@ interface MansionState {
   pointerLocked: boolean;
   flashlightOn: boolean;
   locationLabel: string;
+  colliderReady: boolean;
+  isTouchDevice: boolean;
 
   setEntered: (v: boolean) => void;
   setSettingsOpen: (v: boolean) => void;
@@ -101,6 +116,8 @@ interface MansionState {
   setPointerLocked: (locked: boolean) => void;
   toggleFlashlight: () => void;
   setLocationLabel: (label: string) => void;
+  setColliderReady: (ready: boolean) => void;
+  setIsTouchDevice: (isTouch: boolean) => void;
 }
 
 export const useMansionStore = create<MansionState>((set) => ({
@@ -122,6 +139,8 @@ export const useMansionStore = create<MansionState>((set) => ({
   pointerLocked: false,
   flashlightOn: false,
   locationLabel: "LIVING ROTUNDA",
+  colliderReady: false,
+  isTouchDevice: false,
 
   setEntered: (entered) => set({ entered }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
@@ -148,4 +167,6 @@ export const useMansionStore = create<MansionState>((set) => ({
   setPointerLocked: (pointerLocked) => set({ pointerLocked }),
   toggleFlashlight: () => set((s) => ({ flashlightOn: !s.flashlightOn })),
   setLocationLabel: (locationLabel) => set({ locationLabel }),
+  setColliderReady: (colliderReady) => set({ colliderReady }),
+  setIsTouchDevice: (isTouchDevice) => set({ isTouchDevice }),
 }));

@@ -1,0 +1,11 @@
+{
+  "name": "STARKVERSE — Star Mansion",
+  "short_name": "STARKVERSE",
+  "description": "Interactive 3D reconstruction of Star Mansion (Malibu Point 10880).",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080D14",
+  "theme_color": "#080D14",
+  "categories": ["games", "entertainment"]
+}

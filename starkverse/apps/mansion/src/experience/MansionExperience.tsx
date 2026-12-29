@@ -55,11 +55,26 @@ function PerfMonitor() {
 
 export function MansionExperience() {
   const graphicsPreset = useMansionStore((s) => s.graphicsPreset);
+  const setGraphicsPreset = useMansionStore((s) => s.setGraphicsPreset);
+  const setIsTouchDevice = useMansionStore((s) => s.setIsTouchDevice);
+  const setColliderReadyStore = useMansionStore((s) => s.setColliderReady);
   const gfxOverrides = useMansionStore((s) => s.gfxOverrides);
   const toggleSettings = useMansionStore((s) => s.toggleSettings);
   const gfx = GRAPHICS_PRESETS[graphicsPreset];
   const [adaptiveDpr, setAdaptiveDpr] = useState<number>(gfx.dpr[1]);
   const [colliderReady, setColliderReady] = useState(false);
+
+  // Auto-detect Android / touch devices and pick optimal smooth mobile graphics preset
+  useEffect(() => {
+    const touch =
+      typeof window !== "undefined" &&
+      (window.matchMedia("(pointer: coarse)").matches ||
+        /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent));
+    setIsTouchDevice(touch);
+    if (touch) {
+      setGraphicsPreset("LOW");
+    }
+  }, [setIsTouchDevice, setGraphicsPreset]);
 
   useEffect(() => {
     setAdaptiveDpr(gfx.dpr[1]);
@@ -129,7 +144,12 @@ export function MansionExperience() {
 
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]} timeStep={1 / 60}>
-            <MansionCollider onReady={() => setColliderReady(true)} />
+            <MansionCollider
+              onReady={() => {
+                setColliderReady(true);
+                setColliderReadyStore(true);
+              }}
+            />
             <PlayerController active={colliderReady} />
           </Physics>
         </Suspense>

@@ -11,6 +11,7 @@ import {
 import * as THREE from "three";
 import {
   type CameraPreset,
+  mobileInputRef,
   playerPosRef,
   useMansionStore,
 } from "@/stores/useMansionStore";
@@ -185,14 +186,28 @@ export function PlayerController({ active = true }: { active?: boolean }) {
     );
     const isGrounded = groundHit !== null;
 
-    // FPS camera-relative WASD
+    // Seamless Android touch-look delta consumption
+    if (mobileInputRef.lookX !== 0 || mobileInputRef.lookY !== 0) {
+      yaw.current -= mobileInputRef.lookX * 0.0042;
+      pitch.current = THREE.MathUtils.clamp(
+        pitch.current - mobileInputRef.lookY * 0.0038,
+        -1.35,
+        1.35
+      );
+      mobileInputRef.lookX = 0;
+      mobileInputRef.lookY = 0;
+    }
+
+    // Unified PC keyboard + Android virtual joystick movement
     const k = keys.current;
     const settingsOpen = useMansionStore.getState().settingsOpen;
     let fwd = 0;
     let str = 0;
     if (entered && !settingsOpen) {
-      fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
-      str = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
+      fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + mobileInputRef.fwd;
+      str = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + mobileInputRef.str;
+      fwd = THREE.MathUtils.clamp(fwd, -1, 1);
+      str = THREE.MathUtils.clamp(str, -1, 1);
     }
 
     const sinY = Math.sin(yaw.current);
@@ -200,7 +215,7 @@ export function PlayerController({ active = true }: { active?: boolean }) {
     let moveX = -sinY * fwd + cosY * str;
     let moveZ = -cosY * fwd - sinY * str;
     const moveLen = Math.hypot(moveX, moveZ);
-    const sprinting = Boolean(k.ShiftLeft || k.ShiftRight);
+    const sprinting = Boolean(k.ShiftLeft || k.ShiftRight || mobileInputRef.sprint);
     const targetSpeed = moveLen > 0.01 ? (sprinting ? RUN_SPEED : WALK_SPEED) : 0;
 
     if (moveLen > 0.01) {
@@ -260,8 +275,10 @@ export function PlayerController({ active = true }: { active?: boolean }) {
       }
     }
 
-    // Jump
-    if (entered && !settingsOpen && k.Space && isGrounded && jumpCooldown.current <= 0) {
+    // Jump (PC Space or Android Jump button)
+    const wantJump = Boolean(k.Space || mobileInputRef.jumpRequested);
+    mobileInputRef.jumpRequested = false;
+    if (entered && !settingsOpen && wantJump && isGrounded && jumpCooldown.current <= 0) {
       body.setGravityScale(1.0, true);
       nextVy = JUMP_SPEED;
       jumpCooldown.current = 0.28;
