@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080a" />
   <title>Star Mansion 2.0.1a — Malibu Point | STARKVERSE</title>
   <meta name="description" content="Photorealistic GTA V Star Mansion 2.0.1a reconstruction — interactive Day/Night showcase, Hall of Armor, Vision Lab & 6 Gen9 supercars." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,8 +23,9 @@
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html { scroll-behavior: smooth; background: var(--bg); }
+    button, a { touch-action: manipulation; }
     body {
       font-family: var(--font-sans);
       background: var(--bg);
@@ -326,6 +328,7 @@
       cursor: ew-resize;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: pan-y;
       box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
     }
     .compare img {
@@ -705,12 +708,53 @@
       .full-band-bg { background-attachment: scroll; }
     }
     @media (max-width: 640px) {
+      header.site-nav { padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); }
+      header.site-nav.scrolled { padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+      .brand { font-size: 16px; letter-spacing: 0.12em; }
       .nav-links { display: none; }
-      .showroom-grid, .reel-bar, .room-nav { grid-template-columns: 1fr; }
-      .reel-btn { border-right: none; border-bottom: 1px solid var(--hairline); }
-      .contact-sheet { grid-template-columns: 1fr; }
-      .still.span2 { grid-column: span 1; grid-row: span 1; aspect-ratio: 16 / 10; }
-      .compare { aspect-ratio: 16 / 10; }
+      .hero { min-height: 86svh; height: auto; padding-top: 96px; }
+      .hero-inner { padding: 0 18px 36px; gap: 20px; }
+      .hero h1 { font-size: clamp(2.8rem, 13vw, 4.2rem); }
+      .hero-right p { font-size: 13.5px; margin-bottom: 18px; }
+      .btn-solid, .btn-line { padding: 11px 18px; font-size: 11px; }
+      .scroll-cue { display: none; }
+      .telemetry-inner { grid-template-columns: repeat(3, 1fr) !important; }
+      .tel-item { padding: 18px 10px; text-align: center; border-bottom: none !important; border-right: 1px solid var(--hairline) !important; }
+      .tel-item:last-child { border-right: none !important; }
+      .tel-val { font-size: 1.55rem; }
+      .tel-lbl { font-size: 9px; letter-spacing: 0.1em; }
+      .chapter { padding: 56px 0; }
+      .wrap { padding: 0 18px; }
+      .chap-head { gap: 12px; margin-bottom: 22px; }
+      .chap-head h2 { font-size: clamp(2rem, 9vw, 2.7rem); }
+      .chap-head p { font-size: 13.5px; }
+      .compare { aspect-ratio: 4 / 3; }
+      .compare-knob { width: 48px; height: 48px; font-size: 14px; }
+      .cmp-label { top: 10px; padding: 4px 8px; font-size: 9px; }
+      .cmp-label.left { left: 10px; }
+      .cmp-label.right { right: 10px; }
+      .full-band { min-height: 54svh; }
+      .full-band-inner { padding: 36px 18px; gap: 18px; }
+      .band-specs { gap: 18px; }
+      .band-specs div strong { font-size: 17px; }
+      .room-stage { aspect-ratio: 16 / 10; }
+      .room-caption { padding: 26px 16px 14px; }
+      .room-caption h3 { font-size: 22px; }
+      .room-caption p { font-size: 12px; }
+      .room-nav { display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .room-nav::-webkit-scrollbar { display: none; }
+      .room-tab { flex: 0 0 auto; min-width: 148px; padding: 14px 14px; }
+      .room-tab strong { font-size: 15px; }
+      .reel-bar { grid-template-columns: 1fr; }
+      .reel-btn { border-right: none; border-bottom: 1px solid var(--hairline); padding: 16px 18px; }
+      .reel-btn strong { font-size: 18px; }
+      .contact-sheet { grid-template-columns: repeat(2, 1fr); gap: 3px; }
+      .still.span2 { grid-column: span 2; grid-row: span 1; aspect-ratio: 16 / 9; }
+      .still-cap { opacity: 1; transform: none; padding: 20px 10px 8px; }
+      .still-cap strong { font-size: 12.5px; }
+      .still-cap span { font-size: 9px; }
+      footer { padding: 32px 18px max(32px, env(safe-area-inset-bottom)); }
+      .lb-foot { flex-direction: column; align-items: flex-start; gap: 10px; }
     }
   </style>
 </head>
@@ -853,7 +897,7 @@
         <p>1280×720 H.264 showcase reels rendered directly from the Blender Cycles and runtime frames.</p>
       </div>
       <div class="cinema-box">
-        <video id="mainVideo" controls preload="metadata" poster="media/screenshots/m3_blender_exterior_assembled.png">
+        <video id="mainVideo" controls playsinline preload="metadata" poster="media/screenshots/m3_blender_exterior_assembled.png">
           <source src="media/videos/stark_mansion_full_walkthrough.mp4" type="video/mp4" />
         </video>
         <div class="reel-bar">
@@ -1025,6 +1069,13 @@
       if (e.key === "ArrowLeft") openLB(cur - 1);
       if (e.key === "ArrowRight") openLB(cur + 1);
     });
+    // Touch swipe left/right inside lightbox for Android
+    let lbStartX = 0;
+    lb.addEventListener("touchstart", (e) => { lbStartX = e.changedTouches[0].clientX; }, { passive: true });
+    lb.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - lbStartX;
+      if (Math.abs(dx) > 48) openLB(dx < 0 ? cur + 1 : cur - 1);
+    }, { passive: true });
   </script>
 </body>
 </html>
