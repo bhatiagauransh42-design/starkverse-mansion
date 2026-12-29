@@ -64,8 +64,8 @@ export function MansionExperience() {
   const [adaptiveDpr, setAdaptiveDpr] = useState<number>(gfx.dpr[1]);
   const [colliderReady, setColliderReady] = useState(false);
 
-  // Auto-detect Android / touch devices — use crisp MEDIUM preset (native DPR, 8x anisotropy,
-  // frozen static shadows & 256 reflections — zero blur, still silky-smooth with no EffectComposer!)
+  // Auto-detect Android / touch devices — use crisp native 1.0 DPR with shadows OFF
+  // for huge mobile FPS boost while keeping textures & reflections sharp!
   useEffect(() => {
     const touch =
       typeof window !== "undefined" &&
@@ -73,7 +73,8 @@ export function MansionExperience() {
         /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent));
     setIsTouchDevice(touch);
     if (touch) {
-      setGraphicsPreset("MEDIUM");
+      setGraphicsPreset("LOW");
+      setAdaptiveDpr(1.0);
     }
   }, [setIsTouchDevice, setGraphicsPreset]);
 
