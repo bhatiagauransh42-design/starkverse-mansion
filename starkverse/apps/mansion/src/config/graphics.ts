@@ -12,16 +12,16 @@ export interface GraphicsConfig {
 
 export const GRAPHICS_PRESETS: Record<GraphicsPreset, GraphicsConfig> = {
   LOW: {
-    dpr: [0.65, 0.85],
-    shadowMapSize: 512,
+    dpr: [0.85, 1.0],
+    shadowMapSize: 1024,
     shadowsEnabled: false,
-    anisotropy: 2,
+    anisotropy: 4,
     postProcessing: false,
     bloomIntensity: 0,
-    envResolution: 64,
+    envResolution: 128,
   },
   MEDIUM: {
-    dpr: [0.95, 1.25],
+    dpr: [1.0, 1.35],
     shadowMapSize: 2048,
     shadowsEnabled: true,
     anisotropy: 8,
