@@ -766,10 +766,9 @@
     <a href="#" class="brand"><span class="brand-mark">S</span>STARKVERSE</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#estate">Estate</a>
-      <a href="#vault">Vault</a>
-      <a href="#interiors">Interiors</a>
-      <a href="#screening">Film</a>
-      <a href="#stills">Stills</a>
+      <a href="#vault">Armor Vault</a>
+      <a href="#sections">All Sections</a>
+      <a href="#stills">Gallery</a>
     </nav>
     <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener" class="nav-github">GitHub ↗</a>
   </header>
@@ -790,7 +789,7 @@
           rebuilt with Python, Blender 4.2, Three.js, and Rapier physics.
         </p>
         <div class="hero-actions">
-          <a href="#screening" class="btn-solid">Watch Film</a>
+          <a href="#sections" class="btn-solid">Explore Sections</a>
           <a href="#estate" class="btn-line">Day / Night</a>
         </div>
       </div>
@@ -852,66 +851,98 @@
     </div>
   </section>
 
-  <!-- Chapter 3: Interactive Interior Room Switcher -->
-  <section class="chapter" id="interiors">
+  <!-- Chapter 3: Complete Architectural Guide to Every Section of the Mansion -->
+  <section class="chapter" id="sections">
     <div class="wrap reveal">
       <div class="chap-head">
         <div>
-          <div class="chap-num">Chapter 03 · Architecture</div>
-          <h2>Explore Every<br />Level</h2>
+          <div class="chap-num">Chapter 03 · Complete Guide</div>
+          <h2>Every Section<br />of the Mansion</h2>
         </div>
         <p>
-          Switch between the main living rotunda, workshop bay, underground garage,
-          and J.A.R.V.I.S. laboratory — all navigable in real-time first-person with Rapier collision.
+          Full room-by-room breakdown of the reverse-engineered Star Mansion 2.0.1a estate —
+          preserving original GTA V geometry, textures, and floor-to-floor connectivity.
         </p>
       </div>
-      <div class="room-stage" id="roomStage">
-        <img src="media/screenshots/m4_blender_living_area.png" class="active" alt="Main Living Rotunda" />
-        <img src="media/screenshots/workshop.png" alt="Workshop & Suit Bay" />
-        <img src="media/screenshots/garage.png" alt="Underground Garage" />
-        <img src="media/screenshots/jarvis_laboratory.png" alt="J.A.R.V.I.S. Laboratory" />
-        <div class="room-caption">
-          <div>
-            <h3 id="roomTitle">Main Living Rotunda</h3>
-            <p id="roomDesc">Circular travertine-marble lounge overlooking the Pacific Ocean horizon through curved floor-to-ceiling glass.</p>
-          </div>
-        </div>
-      </div>
-      <div class="room-nav">
-        <button class="room-tab active" data-idx="0"><span class="idx">01</span><strong>Living Rotunda</strong></button>
-        <button class="room-tab" data-idx="1"><span class="idx">02</span><strong>Workshop Bay</strong></button>
-        <button class="room-tab" data-idx="2"><span class="idx">03</span><strong>Underground Garage</strong></button>
-        <button class="room-tab" data-idx="3"><span class="idx">04</span><strong>J.A.R.V.I.S. Lab</strong></button>
-      </div>
-    </div>
-  </section>
 
-  <!-- Chapter 4: Screening Room -->
-  <section class="chapter" id="screening" style="padding-top:20px;">
-    <div class="wrap reveal">
-      <div class="chap-head">
-        <div>
-          <div class="chap-num">Chapter 04 · Motion</div>
-          <h2>Screening Room</h2>
-        </div>
-        <p>1280×720 H.264 showcase reels rendered directly from the Blender Cycles and runtime frames.</p>
-      </div>
-      <div class="cinema-box">
-        <video id="mainVideo" controls playsinline preload="metadata" poster="media/screenshots/m3_blender_exterior_assembled.png">
-          <source src="media/videos/stark_mansion_full_walkthrough.mp4" type="video/mp4" />
-        </video>
-        <div class="reel-bar">
-          <button class="reel-btn active" data-src="media/videos/stark_mansion_full_walkthrough.mp4" data-poster="media/screenshots/m3_blender_exterior_assembled.png">
-            <span class="rk">Reel 01 · 4.2 MB</span>
-            <strong>Full Mansion Walkthrough</strong>
-            <span>Exterior day &amp; night, rotunda, Hall of Armor, workshop, garage &amp; lab</span>
-          </button>
-          <button class="reel-btn" data-src="media/videos/stark_mansion_exterior_to_armor.mp4" data-poster="media/screenshots/m4_blender_hall_of_armor.png">
-            <span class="rk">Reel 02 · 1.6 MB</span>
-            <strong>Exterior to Armor Vault</strong>
-            <span>Highlight sequence from the Malibu cliffside terrace into the vault</span>
-          </button>
-        </div>
+      <div style="display:grid;gap:64px;">
+        <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;align-items:center;">
+          <img src="media/screenshots/m4_blender_living_area.png" alt="Main Living Rotunda" style="width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--hairline);" />
+          <div>
+            <div class="chap-num">01 · Upper Main Floor</div>
+            <h3 style="font-family:var(--font-display);font-size:2rem;text-transform:uppercase;margin-bottom:10px;">Main Living Rotunda</h3>
+            <p style="color:var(--muted);font-size:14.5px;line-height:1.75;">
+              Circular centerpiece lounge framed by curved floor-to-ceiling glass overlooking the Pacific Ocean.
+              Restored with veined Italian travertine marble flooring (replacing the mod’s missing blank_normal
+              diffuse map), recessed architectural downlights, modern seating, and direct balcony access to the infinity pool terrace.
+            </p>
+          </div>
+        </article>
+
+        <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;align-items:center;">
+          <div>
+            <div class="chap-num">02 · Sub-Level Vault</div>
+            <h3 style="font-family:var(--font-display);font-size:2rem;text-transform:uppercase;margin-bottom:10px;">Hall of Armor</h3>
+            <p style="color:var(--muted);font-size:14.5px;line-height:1.75;">
+              Dedicated recessed armor vault housing the Mark II, Mark III, Mark IV, and Mark V suits.
+              Upgraded with five vertical cool-white/ice-blue LED light pillars, brushed dark titanium alcoves,
+              mirror-chrome clearcoat PBR reflections on Mark II, glowing Arc Reactors, and floor pedestal rings.
+            </p>
+          </div>
+          <img src="media/screenshots/hall_of_armor.png" alt="Hall of Armor" style="width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--hairline);" />
+        </article>
+
+        <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;align-items:center;">
+          <img src="media/screenshots/workshop.png" alt="Workshop & Suit Bay" style="width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--hairline);" />
+          <div>
+            <div class="chap-num">03 · R&amp;D Sub-Level</div>
+            <h3 style="font-family:var(--font-display);font-size:2rem;text-transform:uppercase;margin-bottom:10px;">Workshop &amp; Suit Hub</h3>
+            <p style="color:var(--muted);font-size:14.5px;line-height:1.75;">
+              Tony Stark’s subterranean engineering bay featuring diagnostic consoles, robotic cranes,
+              the rotary Mark XLII suit hub drop shaft, reinforced industrial glazing, and full Rapier
+              trimesh collision geometry connecting the lower work deck to the main mansion stairs.
+            </p>
+          </div>
+        </article>
+
+        <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;align-items:center;">
+          <div>
+            <div class="chap-num">04 · Vehicle Wing</div>
+            <h3 style="font-family:var(--font-display);font-size:2rem;text-transform:uppercase;margin-bottom:10px;">Underground Garage</h3>
+            <p style="color:var(--muted);font-size:14.5px;line-height:1.75;">
+              Expansive subterranean vehicle bay linking directly to the workshop floor, designed with
+              heavy cast-concrete walls, structural support columns, industrial overhead lighting strips,
+              and clean unobstructed navigation corridors built from the mod’s original collision bounds.
+            </p>
+          </div>
+          <img src="media/screenshots/garage.png" alt="Underground Garage" style="width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--hairline);" />
+        </article>
+
+        <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;align-items:center;">
+          <img src="media/screenshots/jarvis_laboratory.png" alt="J.A.R.V.I.S. Laboratory" style="width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--hairline);" />
+          <div>
+            <div class="chap-num">05 · AI &amp; Medical Suite</div>
+            <h3 style="font-family:var(--font-display);font-size:2rem;text-transform:uppercase;margin-bottom:10px;">J.A.R.V.I.S. &amp; Vision Lab</h3>
+            <p style="color:var(--muted);font-size:14.5px;line-height:1.75;">
+              High-security server and medical lab anchored to the exact converted GTA V props.
+              Features the dark titanium medical cradle with aligned cyan LED base rails and Vision’s
+              custom GLSL Mind Stone projection cone with a rotating multi-layer golden neural hologram sphere.
+            </p>
+          </div>
+        </article>
+
+        <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;align-items:center;">
+          <div>
+            <div class="chap-num">06 · Exterior Grounds</div>
+            <h3 style="font-family:var(--font-display);font-size:2rem;text-transform:uppercase;margin-bottom:10px;">Coastline, Pool &amp; Grounds</h3>
+            <p style="color:var(--muted);font-size:14.5px;line-height:1.75;">
+              Reconstructed Malibu Point cliffside including the infinity pool terrace, courtyard statue plaza,
+              tennis court, restored zero-decimation island cliffs, alpha-cutout California palms and shrubs,
+              ridged Santa Monica canyon mountains, and a Fresnel-reflective Pacific Ocean shader with sea-stack surf foam.
+            </p>
+          </div>
+          <img src="media/screenshots/third_person_exploration.png" alt="Malibu Exterior Grounds" style="width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--hairline);" />
+        </article>
       </div>
     </div>
   </section>
@@ -986,41 +1017,6 @@
     cmp.addEventListener("pointerdown", (e) => { dragging = true; cmp.setPointerCapture(e.pointerId); setSplit(e.clientX); });
     cmp.addEventListener("pointermove", (e) => { if (dragging) setSplit(e.clientX); });
     cmp.addEventListener("pointerup", () => { dragging = false; });
-
-    // Interactive Interior Room Switcher
-    const ROOMS = [
-      { title: "Main Living Rotunda", desc: "Circular travertine-marble lounge overlooking the Pacific Ocean horizon through curved floor-to-ceiling glass." },
-      { title: "Workshop & Suit Bay", desc: "Industrial R&D level with hydraulic platforms, diagnostic monitors, and direct sightline to the armor bays." },
-      { title: "Underground Garage", desc: "Reinforced subterranean vehicle vault engineered with full welded Rapier collision geometry." },
-      { title: "J.A.R.V.I.S. Laboratory", desc: "Dedicated research & server workspace paired with crisp surgical overhead lighting." },
-    ];
-    const stageImgs = document.querySelectorAll("#roomStage img");
-    const rTitle = document.getElementById("roomTitle");
-    const rDesc = document.getElementById("roomDesc");
-    document.querySelectorAll(".room-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const i = Number(tab.dataset.idx);
-        document.querySelectorAll(".room-tab").forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        stageImgs.forEach((im, k) => im.classList.toggle("active", k === i));
-        rTitle.textContent = ROOMS[i].title;
-        rDesc.textContent = ROOMS[i].desc;
-      });
-    });
-
-    // Screening Room Reel Switcher
-    const mainVid = document.getElementById("mainVideo");
-    document.querySelectorAll(".reel-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".reel-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        mainVid.pause();
-        mainVid.poster = btn.dataset.poster;
-        mainVid.querySelector("source").src = btn.dataset.src;
-        mainVid.load();
-        mainVid.play().catch(() => {});
-      });
-    });
 
     // Borderless Contact Sheet + Fullscreen Lightbox
     const STILLS = [
