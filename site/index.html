@@ -722,10 +722,9 @@
     <a href="#" class="brand"><span class="brand-mark">S</span>STARKVERSE</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#estate">Estate</a>
-      <a href="#vault">Armor Vault</a>
+      <a href="#vault">Vault</a>
       <a href="#interiors">Interiors</a>
-      <a href="#screening">Walkthrough</a>
-      <a href="#showroom">Showroom</a>
+      <a href="#screening">Film</a>
       <a href="#stills">Stills</a>
     </nav>
     <a href="https://github.com/bhatiagauransh42-design/starkverse-mansion" target="_blank" rel="noopener" class="nav-github">GitHub ↗</a>
@@ -742,9 +741,9 @@
       </div>
       <div class="hero-right">
         <p>
-          An architectural reconstruction of GTA V’s Star Mansion 2.0.1a —
-          rebuilt from original RPF7/RSC7 assets with physically based materials,
-          Fresnel ocean reflections, Vision’s Mind Stone hologram, and six Gen9 Enhanced supercars.
+          I reverse-engineered a GTA V mod (<strong>Star Mansion 2.0.1a</strong>) from raw
+          RPF7/RSC7 archives into a playable first-person WebGL2 browser experience —
+          rebuilt with Python, Blender 4.2, Three.js, and Rapier physics.
         </p>
         <div class="hero-actions">
           <a href="#screening" class="btn-solid">Watch Film</a>
@@ -757,10 +756,9 @@
 
   <!-- Minimal Telemetry Strip -->
   <div class="telemetry">
-    <div class="telemetry-inner">
+    <div class="telemetry-inner" style="grid-template-columns:repeat(3,1fr);">
       <div class="tel-item"><div class="tel-val">414</div><div class="tel-lbl">RSC7 Resources Parsed</div></div>
-      <div class="tel-item"><div class="tel-val">1,012</div><div class="tel-lbl">Decoded Source Textures</div></div>
-      <div class="tel-item"><div class="tel-val">1.21M</div><div class="tel-lbl">Supercar Polygons</div></div>
+      <div class="tel-item"><div class="tel-val">1,012</div><div class="tel-lbl">Decoded Textures</div></div>
       <div class="tel-item"><div class="tel-val">60 FPS</div><div class="tel-lbl">WebGL2 Runtime Target</div></div>
     </div>
   </div>
@@ -874,75 +872,15 @@
     </div>
   </section>
 
-  <!-- Chapter 5: Dark Studio Supercar Showroom -->
-  <section class="chapter" id="showroom" style="padding-top:20px;">
-    <div class="wrap reveal">
-      <div class="chap-head">
-        <div>
-          <div class="chap-num">Chapter 05 · Gen9 Enhanced</div>
-          <h2>Statue Plaza<br />Showroom</h2>
-        </div>
-        <p>
-          Six supercars extracted from <code>vehicles.rpf</code> with custom Gen9 <code>grcTextureDX12</code> decoders,
-          two-stage metallic flake clearcoat, 2×2 carbon fiber, and forged 10-spoke wheels.
-        </p>
-      </div>
-      <div class="showroom-grid">
-        <div class="car-bay">
-          <div class="car-paint-line" style="background:#11469c;--paint-glow:#11469c;"></div>
-          <div class="car-make">Truffade · adder.glb</div>
-          <h3>Bugatti Veyron</h3>
-          <p>Authentic grilles, aluminium trim, badges, lights &amp; cockpit gauges.</p>
-          <div class="car-metrics"><div><strong>68,476</strong>Tris</div><div><strong>21</strong>OEM Tex</div><div><strong>0.45 MB</strong>Draco</div></div>
-        </div>
-        <div class="car-bay">
-          <div class="car-paint-line" style="background:#f05a14;--paint-glow:#f05a14;"></div>
-          <div class="car-make">Pegassi · zentorno.glb</div>
-          <h3>Sesto Elemento</h3>
-          <p>Exposed carbon weave, wood trim, white leather &amp; digital dash.</p>
-          <div class="car-metrics"><div><strong>68,759</strong>Tris</div><div><strong>13</strong>OEM Tex</div><div><strong>0.49 MB</strong>Draco</div></div>
-        </div>
-        <div class="car-bay">
-          <div class="car-paint-line" style="background:#e8630c;--paint-glow:#e8630c;"></div>
-          <div class="car-make">Progen · t20.glb</div>
-          <h3>McLaren</h3>
-          <p>Stitched cabin leather, caliper logos, badges, displays &amp; optic glass.</p>
-          <div class="car-metrics"><div><strong>382,624</strong>Tris</div><div><strong>32</strong>OEM Tex</div><div><strong>1.74 MB</strong>Draco</div></div>
-        </div>
-        <div class="car-bay">
-          <div class="car-paint-line" style="background:#d1d5db;--paint-glow:#e5e7eb;"></div>
-          <div class="car-make">Pegassi · osiris.glb</div>
-          <h3>Pagani Huayra</h3>
-          <p>Alcantara, machined bolts, cockpit belts, HUD &amp; smoked red lenses.</p>
-          <div class="car-metrics"><div><strong>119,991</strong>Tris</div><div><strong>36</strong>OEM Tex</div><div><strong>1.54 MB</strong>Draco</div></div>
-        </div>
-        <div class="car-bay">
-          <div class="car-paint-line" style="background:#b81118;--paint-glow:#e11d48;"></div>
-          <div class="car-make">Grotti · turismor.glb</div>
-          <h3>LaFerrari</h3>
-          <p>Deep Rosso Corsa pearl clearcoat, carbon diffuser &amp; quad exhausts.</p>
-          <div class="car-metrics"><div><strong>409,070</strong>Tris</div><div><strong>PBR</strong>Coat</div><div><strong>1.93 MB</strong>Draco</div></div>
-        </div>
-        <div class="car-bay">
-          <div class="car-paint-line" style="background:#f4f4f5;--paint-glow:#dbeafe;"></div>
-          <div class="car-make">Overflod · entity2.glb</div>
-          <h3>Koenigsegg</h3>
-          <p>Iridescent ghost white finish, 2×2 carbon aero &amp; ceramic rotors.</p>
-          <div class="car-metrics"><div><strong>161,140</strong>Tris</div><div><strong>PBR</strong>Coat</div><div><strong>0.80 MB</strong>Draco</div></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Chapter 6: Borderless Press Stills -->
+  <!-- Chapter 5: Borderless Press Stills -->
   <section class="chapter" id="stills" style="padding-top:20px;">
     <div class="wrap reveal">
       <div class="chap-head">
         <div>
-          <div class="chap-num">Chapter 06 · Press Stills</div>
+          <div class="chap-num">Chapter 05 · Stills</div>
           <h2>Contact Sheet</h2>
         </div>
-        <p>Click any still to inspect full-screen. Navigate with Left and Right arrow keys.</p>
+        <p>Click any frame to expand full-screen.</p>
       </div>
     </div>
     <div class="contact-sheet" id="contactSheet"></div>
