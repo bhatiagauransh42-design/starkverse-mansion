@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useProgress } from "@react-three/drei";
 import { useMansionStore } from "@/stores/useMansionStore";
 import { playJarvisClip } from "@/interaction/jarvisAudio";
@@ -36,6 +36,8 @@ export function StarkLoadingScreen() {
 
   const [isPortrait, setIsPortrait] = useState(false);
   const [settled, setSettled] = useState(false);
+  const [allowBypass, setAllowBypass] = useState(false);
+  const lastLoadedRef = useRef({ loaded: 0, ts: Date.now() });
 
   // Track device orientation so Android users always get prompted into landscape
   useEffect(() => {
@@ -49,33 +51,69 @@ export function StarkLoadingScreen() {
     };
   }, []);
 
-  // Wait for ALL initial assets to actually finish loading + Rapier collider registered
+  // Track last time `loaded` actually advanced so we never get stuck on a stalled counter
   useEffect(() => {
+    if (loaded !== lastLoadedRef.current.loaded) {
+      lastLoadedRef.current = { loaded, ts: Date.now() };
+    }
+  }, [loaded]);
+
+  // Bulletproof completion gate:
+  // 1) Immediate clean completion once colliderReady && (!active && (progress >= 99 || loaded >= total))
+  // 2) Idle-settle detector: if colliderReady && progress stalled for >= 3s, unlock READY
+  // 3) Hard safety cap: after 12s with colliderReady, always unlock so user is NEVER stuck
+  // 4) After 5s with colliderReady, show an optional "Enter Now" bypass link
+  useEffect(() => {
+    if (entered) return;
+
     if (!colliderReady) {
       setSettled(false);
+      setAllowBypass(false);
       return;
     }
-    if (!active && progress >= 100) {
-      const t = setTimeout(() => setSettled(true), 450);
+
+    const doneCleanly =
+      !active && (progress >= 99 || (total > 0 && loaded >= total));
+    if (doneCleanly) {
+      const t = setTimeout(() => setSettled(true), 350);
       return () => clearTimeout(t);
     }
-    if (active) {
-      setSettled(false);
-    }
-  }, [active, progress, colliderReady]);
 
-  // Safety timeout if browser already cached everything with total===0
-  useEffect(() => {
-    if (colliderReady && !active && total === 0) {
-      const t = setTimeout(() => setSettled(true), 800);
-      return () => clearTimeout(t);
-    }
-  }, [colliderReady, active, total]);
+    const startTs = Date.now();
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const idleMs = now - lastLoadedRef.current.ts;
+      const elapsedMs = now - startTs;
+      if (elapsedMs >= 5000) {
+        setAllowBypass(true);
+      }
+      if (idleMs >= 3200 || elapsedMs >= 12000) {
+        setSettled(true);
+        clearInterval(interval);
+      }
+    }, 350);
 
+    return () => clearInterval(interval);
+  }, [active, progress, loaded, total, colliderReady, entered]);
+
+  const rawPct =
+    total > 0 ? Math.max(progress, (loaded / total) * 100) : progress;
   const pct = Math.round(
-    settled ? 100 : Math.min(99, Math.max(colliderReady ? 12 : 4, progress * 0.96))
+    settled ? 100 : Math.min(99, Math.max(colliderReady ? 15 : 5, rawPct))
   );
-  const shortItem = item ? item.split("/").pop() : colliderReady ? "Finalizing scene shaders" : "Loading physics collider";
+  const shortItem = item
+    ? item.split("/").pop()
+    : colliderReady
+      ? "Finalizing scene shaders"
+      : "Loading physics collider";
+
+  const handleEnter = async () => {
+    if (isTouchDevice) {
+      await enterFullscreenLandscape();
+    }
+    playJarvisClip("welcomehome.wav");
+    setEntered(true);
+  };
 
   // After entering: if Android rotates back to portrait, show sleek rotate prompt
   if (entered) {
@@ -106,7 +144,6 @@ export function StarkLoadingScreen() {
     return null;
   }
 
-  // Full-screen Loading Gate before entry — unlocks ONLY when 100% loaded!
   return (
     <div className="pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center bg-stark-bg/85 p-5 backdrop-blur-md">
       <div className="stark-panel flex w-full max-w-lg flex-col items-center rounded-md px-7 py-8 text-center sm:px-10 sm:py-9">
@@ -121,7 +158,7 @@ export function StarkLoadingScreen() {
             ? isTouchDevice
               ? "All systems online. Opens in fullscreen landscape with dual touch controls."
               : "All 3D geometry, supercars, shaders, and physics are loaded and ready."
-            : "Loading full 3D mansion geometry, supercars, textures, and collision physics..."}
+            : "Loading 3D mansion geometry, supercars, textures, and collision physics..."}
         </p>
 
         {/* Live 0% → 100% Loading Bar */}
@@ -153,13 +190,7 @@ export function StarkLoadingScreen() {
         <button
           type="button"
           disabled={!settled}
-          onClick={async () => {
-            if (isTouchDevice) {
-              await enterFullscreenLandscape();
-            }
-            playJarvisClip("welcomehome.wav");
-            setEntered(true);
-          }}
+          onClick={handleEnter}
           className={`w-full rounded border px-8 py-3 font-mono text-xs font-semibold tracking-[0.24em] transition sm:w-auto ${
             settled
               ? "cursor-pointer border-stark-cyan/90 bg-stark-cyan/20 text-stark-text hover:bg-stark-cyan hover:text-stark-bg"
@@ -172,6 +203,16 @@ export function StarkLoadingScreen() {
               : "ENTER MANSION (FPS)"
             : `PREPARING... ${pct}%`}
         </button>
+
+        {!settled && allowBypass && (
+          <button
+            type="button"
+            onClick={handleEnter}
+            className="mt-3 font-mono text-[11px] tracking-wider text-stark-cyan/85 underline underline-offset-4 hover:text-stark-cyan"
+          >
+            Enter now while remaining props finish streaming →
+          </button>
+        )}
 
         {isTouchDevice && isPortrait && settled && (
           <div className="mt-3 font-mono text-[10px] tracking-wider text-stark-amber">
