@@ -1,0 +1,198 @@
+"""
+Native 4K UHD (3840x2160) Blender 4.2 Cycles Renderer.
+Reads our restored ZERO-DECIMATION GLBs from starkverse/apps/mansion/public/models/
+and renders true native 3840x2160 PNG frames straight to E:\\stark_4k_renders\\
+(leaving C:\\ completely untouched).
+"""
+
+import json
+import math
+import sys
+from pathlib import Path
+import bpy
+from mathutils import Quaternion, Vector
+
+ROOT = Path(r"c:\Users\Gauransh Bhatia\stark mansion")
+PUB = ROOT / "starkverse" / "apps" / "mansion" / "public" / "models"
+EXT_DIR = PUB / "exterior"
+INT_DIR = PUB / "interior"
+MANIFEST = EXT_DIR / "exterior_scene_manifest.json"
+OUT_DIR = Path(r"E:\stark_4k_renders")
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def setup_cycles(samples: int = 24):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 4
+    scene.render.resolution_x = 3840
+    scene.render.resolution_y = 2160
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.view_settings.view_transform = "AgX"
+    return scene
+
+
+def render_exterior_4k():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = setup_cycles(samples=24)
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+    key_archs = {
+        "starkmansion_exterior", "starkmansion_island_01", "starkmansion_island_02",
+        "starkmansion_island_03", "starkmansion_island_04", "starkmansion_island_05",
+        "starkmansion_island_06", "starkmansion_island_07", "starkmansion_island_08",
+        "starkmansion_island_09", "stark_tenniscourt", "starkmansion_statue",
+        "starkwall", "stark_exterior_pool_shell", "stark_exterior_pool_water",
+        "prop_starkgate_ld",
+    }
+
+    for inst in manifest["instances"]:
+        arch = inst["archetype"]
+        if arch not in key_archs:
+            continue
+        glb = EXT_DIR / f"{arch}.glb"
+        if not glb.exists():
+            continue
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+        after = set(bpy.data.objects) - before
+        roots = [o for o in after if o.parent is None]
+        tx, ty, tz = inst["position"]
+        qx, qy, qz, qw = inst["quaternion"]
+        parent = bpy.data.objects.new(f"inst_{arch}", None)
+        scene.collection.objects.link(parent)
+        parent.location = (tx, -tz, ty)
+        parent.rotation_mode = "QUATERNION"
+        parent.rotation_quaternion = Quaternion((qw, qx, -qz, qy))
+        for r in roots:
+            r.parent = parent
+
+    # Ocean plane at Z=0
+    bpy.ops.mesh.primitive_plane_add(size=1800, location=(40, 0, 0))
+    ocean = bpy.context.active_object
+    omat = bpy.data.materials.new("MalibuOcean")
+    omat.use_nodes = True
+    bsdf = omat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.015, 0.13, 0.24, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.06
+    ocean.data.materials.append(omat)
+
+    # Golden Sunset Nishita sky
+    world = bpy.data.worlds.new("MalibuSky4K")
+    scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    sky = nt.nodes.new("ShaderNodeTexSky")
+    sky.sky_type = "NISHITA"
+    sky.sun_elevation = math.radians(15.0)
+    sky.sun_rotation = math.radians(125.0)
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Strength"].default_value = 0.85
+    wout = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
+    nt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
+
+    cam_data = bpy.data.cameras.new("AerialCam4K")
+    cam_data.lens = 32
+    cam_data.clip_end = 3000
+    cam = bpy.data.objects.new("AerialCam4K", cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = (-85, -95, 78)
+    target = Vector((12, 0, 28))
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+
+    out_png = OUT_DIR / "exterior_4k.png"
+    scene.render.filepath = str(out_png)
+    bpy.ops.render.render(write_still=True)
+    print(f"RENDERED_4K {out_png} ({out_png.stat().st_size/1024/1024:.2f} MB)")
+
+
+def render_interiors_4k():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = setup_cycles(samples=24)
+
+    for zname in [
+        "interior_shells.glb",
+        "interior_hall_of_armor.glb",
+        "interior_living_upper.glb",
+        "interior_workshop_garage.glb",
+    ]:
+        p = INT_DIR / zname
+        if p.exists():
+            bpy.ops.import_scene.gltf(filepath=str(p))
+
+    world = bpy.data.worlds.new("InteriorWorld4K")
+    scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (0.55, 0.72, 0.92, 1.0)
+    bg.inputs["Strength"].default_value = 1.2
+    wout = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
+
+    def add_pt(name, loc, energy, color):
+        ld = bpy.data.lights.new(name, type="POINT")
+        ld.energy = energy
+        ld.color = color
+        ld.shadow_soft_size = 0.6
+        lo = bpy.data.objects.new(name, ld)
+        scene.collection.objects.link(lo)
+        lo.location = loc
+
+    mk3_obj = next((o for o in bpy.data.objects if "stark_mk3" in o.name.lower() and not o.name.endswith("_m0")), None)
+    main_obj = next((o for o in bpy.data.objects if "stark_main_floor" in o.name.lower() and not o.name.endswith("_m0")), None)
+
+    cam_data = bpy.data.cameras.new("IntCam4K")
+    cam_data.lens = 24
+    cam_data.clip_start = 0.1
+    cam_data.clip_end = 500
+    cam = bpy.data.objects.new("IntCam4K", cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+
+    if mk3_obj:
+        t = mk3_obj.matrix_world.translation
+        add_pt("ArmorL1", t + Vector((0, -3.5, 2.2)), 680, (0.78, 0.92, 1.0))
+        add_pt("ArmorL2", t + Vector((-4.0, -3.5, 2.2)), 580, (0.78, 0.92, 1.0))
+        add_pt("ArmorL3", t + Vector((4.0, -3.5, 2.2)), 580, (1.0, 0.92, 0.82))
+        cam.location = t + Vector((-3.8, -5.8, 1.55))
+        look = t + Vector((0.4, 0.0, 0.95))
+        cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
+        out_png = OUT_DIR / "hall_of_armor_4k.png"
+        scene.render.filepath = str(out_png)
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDERED_4K {out_png} ({out_png.stat().st_size/1024/1024:.2f} MB)")
+
+    if main_obj:
+        t = main_obj.matrix_world.translation
+        add_pt("LivingL1", t + Vector((0, 0, 3.2)), 1200, (1.0, 0.93, 0.84))
+        add_pt("LivingL2", t + Vector((6, 5, 3.2)), 900, (1.0, 0.93, 0.84))
+        cam.location = t + Vector((-7.5, -7.5, 1.9))
+        look = t + Vector((4.0, 3.5, 1.2))
+        cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
+        out_png = OUT_DIR / "living_area_4k.png"
+        scene.render.filepath = str(out_png)
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDERED_4K {out_png} ({out_png.stat().st_size/1024/1024:.2f} MB)")
+
+
+def main():
+    mode = sys.argv[-1] if len(sys.argv) > 1 and sys.argv[-1] in ("exterior", "interior", "all") else "all"
+    if mode in ("exterior", "all"):
+        render_exterior_4k()
+    if mode in ("interior", "all"):
+        render_interiors_4k()
+    print("NATIVE 4K RENDER PASS COMPLETE!")
+
+
+if __name__ == "__main__":
+    main()
