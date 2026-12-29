@@ -16,6 +16,7 @@ import numpy as np
 
 ROOT = Path(r"c:\Users\Gauransh Bhatia\stark mansion")
 SHOTS = ROOT / "reports" / "screenshots"
+STICKERS = ROOT / "reports" / "stickers"
 OUT_DIR = ROOT / "reports" / "videos"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 OUT_MP4 = OUT_DIR / "stark_mansion_30s_walkthrough.mp4"
@@ -77,66 +78,60 @@ def spring_pop(t: float) -> float:
 
 def draw_sticker(
     frame: np.ndarray,
-    text: str,
-    accent_bgr: tuple[int, int, int],
+    sticker_rgba: np.ndarray,
     cx: int,
     cy: int,
+    target_h: int,
     angle_deg: float,
     appear_t: float,
 ) -> np.ndarray:
-    """Draws a crisp tilted pill sticker badge that pops cleanly into the frame."""
+    """Composites a real transparent RGBA die-cut sticker with spring pop-in + soft drop shadow."""
     s = spring_pop(appear_t)
-    if s <= 0.04:
+    if s <= 0.04 or sticker_rgba is None:
         return frame
 
-    font = cv2.FONT_HERSHEY_SIMPLEX
-    scale = 0.62
-    thick = 2
-    (tw, th), _ = cv2.getTextSize(text, font, scale, thick)
-    pad_x, pad_y = 22, 13
-    bw, bh = tw + pad_x * 2, th + pad_y * 2
+    sh, sw = sticker_rgba.shape[:2]
+    scale = (target_h / max(1, sh)) * s
+    nw = max(2, int(sw * scale))
+    nh = max(2, int(sh * scale))
+    resized = cv2.resize(sticker_rgba, (nw, nh), interpolation=cv2.INTER_LANCZOS4)
 
-    # Canvas with alpha mask for clean rotated overlay
-    pad = 40
-    cw, ch = bw + pad * 2, bh + pad * 2
-    patch = np.zeros((ch, cw, 3), dtype=np.uint8)
-    mask = np.zeros((ch, cw), dtype=np.uint8)
+    # Rotate on padded canvas so corners never clip
+    pad = int(max(nw, nh) * 0.25) + 12
+    cw, ch = nw + pad * 2, nh + pad * 2
+    canvas = np.zeros((ch, cw, 4), dtype=np.uint8)
+    canvas[pad : pad + nh, pad : pad + nw] = resized
 
-    x1, y1, x2, y2 = pad, pad, pad + bw, pad + bh
-    # Rounded pill sticker body
-    r = bh // 2
-    for target, col in ((patch, (14, 18, 26)), (mask, 255)):
-        cv2.rectangle(target, (x1 + r, y1), (x2 - r, y2), col, -1)
-        cv2.circle(target, (x1 + r, y1 + r), r, col, -1)
-        cv2.circle(target, (x2 - r, y1 + r), r, col, -1)
+    M = cv2.getRotationMatrix2D((cw / 2.0, ch / 2.0), angle_deg, 1.0)
+    rot = cv2.warpAffine(
+        canvas, M, (cw, ch),
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=(0, 0, 0, 0),
+    )
 
-    # Crisp colored border ring
-    cv2.rectangle(patch, (x1 + r, y1), (x2 - r, y2), accent_bgr, 2)
-    cv2.circle(patch, (x1 + r, y1 + r), r, accent_bgr, 2)
-    cv2.circle(patch, (x2 - r, y1 + r), r, accent_bgr, 2)
-
-    # Small glowing accent dot + bold label text
-    cv2.circle(patch, (x1 + 20, y1 + r), 5, accent_bgr, -1, cv2.LINE_AA)
-    cv2.putText(patch, text, (x1 + 32, y1 + pad_y + th), font, scale, (248, 250, 252), thick, cv2.LINE_AA)
-
-    # Apply spring scale + gentle rotation
-    M = cv2.getRotationMatrix2D((cw / 2, ch / 2), angle_deg, s)
-    rp = cv2.warpAffine(patch, M, (cw, ch), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0))
-    rm = cv2.warpAffine(mask, M, (cw, ch), flags=cv2.INTER_LINEAR, borderValue=0)
-
-    # Composite onto main frame cleanly
     x0, y0 = cx - cw // 2, cy - ch // 2
+    out = frame.copy()
+
+    # Soft offset drop shadow for physical sticker depth
+    sx0, sy0 = x0 + 6, y0 + 10
+    sfx1, sfy1 = max(0, sx0), max(0, sy0)
+    sfx2, sfy2 = min(W, sx0 + cw), min(H, sy0 + ch)
+    if sfx2 > sfx1 and sfy2 > sfy1:
+        spx1, spy1 = sfx1 - sx0, sfy1 - sy0
+        sh_alpha = cv2.GaussianBlur(rot[:, :, 3], (15, 15), 5.0)[spy1 : spy1 + (sfy2 - sfy1), spx1 : spx1 + (sfx2 - sfx1)]
+        sa = (sh_alpha.astype(np.float32) / 255.0)[..., None] * 0.55
+        out[sfy1:sfy2, sfx1:sfx2] = (out[sfy1:sfy2, sfx1:sfx2].astype(np.float32) * (1.0 - sa)).astype(np.uint8)
+
+    # Composite crisp die-cut sticker RGBA
     fx1, fy1 = max(0, x0), max(0, y0)
     fx2, fy2 = min(W, x0 + cw), min(H, y0 + ch)
-    if fx2 <= fx1 or fy2 <= fy1:
-        return frame
-
-    px1, py1 = fx1 - x0, fy1 - y0
-    px2, py2 = px1 + (fx2 - fx1), py1 + (fy2 - fy1)
-    a = (rm[py1:py2, px1:px2].astype(np.float32) / 255.0)[..., None] * 0.92
-    roi = frame[fy1:fy2, fx1:fx2].astype(np.float32)
-    out = frame.copy()
-    out[fy1:fy2, fx1:fx2] = (rp[py1:py2, px1:px2].astype(np.float32) * a + roi * (1.0 - a)).astype(np.uint8)
+    if fx2 > fx1 and fy2 > fy1:
+        px1, py1 = fx1 - x0, fy1 - y0
+        sub = rot[py1 : py1 + (fy2 - fy1), px1 : px1 + (fx2 - fx1)]
+        a = (sub[:, :, 3].astype(np.float32) / 255.0)[..., None]
+        roi = out[fy1:fy2, fx1:fx2].astype(np.float32)
+        out[fy1:fy2, fx1:fx2] = (sub[:, :, :3].astype(np.float32) * a + roi * (1.0 - a)).astype(np.uint8)
     return out
 
 
@@ -263,15 +258,15 @@ def main():
     # 9 clean, rock-steady scenes (REMOVED redundant second Hall of Armor scene!)
     # Each scene has: (file, num, title, sub, sticker_text, sticker_bgr, cx, cy, angle_deg)
     scenes = [
-        ("m3_blender_exterior_assembled.png", "01", "MALIBU EXTERIOR",    "CLIFFSIDE ESTATE",       "  10880 MALIBU",    (79, 168, 212),  980, 150, -3.5),
-        ("exterior_daytime.png",              "02", "TERRACE & OCEAN",    "DAYLIGHT ELEVATION",     "  DAYLIGHT MODE",   (232, 200, 0),   270, 155,  2.8),
-        ("exterior_nighttime.png",            "03", "NIGHT STEALTH",      "ARCHITECTURAL LIGHTING", "  NIGHT ILLUM",     (255, 169, 66),  990, 160, -2.5),
-        ("m4_blender_living_area.png",        "04", "LIVING ROTUNDA",     "MAIN FLOOR LOUNGE",      "  MARBLE ROTUNDA",  (79, 168, 212),  290, 148, -2.2),
-        ("main_living_area.png",              "05", "OCEANFRONT LOUNGE",  "FLOOR-TO-CEILING GLASS", "  PACIFIC VIEW",    (232, 200, 0),   985, 152,  3.0),
-        ("m4_blender_hall_of_armor.png",      "06", "HALL OF ARMOR",      "SUB-LEVEL VAULT",        "  MK II - MK VI",   (255, 196, 56),  980, 152, -3.2),
-        ("workshop.png",                      "07", "WORKSHOP & HUB",     "R&D ENGINEERING BAY",    "  SUIT HUB MK42",   (66, 169, 255),  290, 152,  2.4),
-        ("garage.png",                        "08", "UNDERGROUND GARAGE", "VEHICLE VAULT",          "  COLLISION READY", (154, 214, 48),  975, 152, -2.8),
-        ("jarvis_laboratory.png",             "09", "J.A.R.V.I.S. LAB",   "AI & MEDICAL SUITE",     "  MIND STONE LAB",  (79, 168, 212),  290, 152, -2.6),
+        ("m3_blender_exterior_assembled.png", "01", "MALIBU EXTERIOR",    "CLIFFSIDE ESTATE",       "01_10880_malibu.png",    1060, 200, -4.0),
+        ("exterior_daytime.png",              "02", "TERRACE & OCEAN",    "DAYLIGHT ELEVATION",     "02_daylight_mode.png",    220, 200,  3.5),
+        ("exterior_nighttime.png",            "03", "NIGHT STEALTH",      "ARCHITECTURAL LIGHTING", "03_night_illum.png",     1060, 205, -3.0),
+        ("m4_blender_living_area.png",        "04", "LIVING ROTUNDA",     "MAIN FLOOR LOUNGE",      "04_marble_rotunda.png",   220, 205, -3.0),
+        ("main_living_area.png",              "05", "OCEANFRONT LOUNGE",  "FLOOR-TO-CEILING GLASS", "05_pacific_view.png",    1060, 200,  3.5),
+        ("m4_blender_hall_of_armor.png",      "06", "HALL OF ARMOR",      "SUB-LEVEL VAULT",        "06_mk2_mk6.png",         1060, 205, -3.8),
+        ("workshop.png",                      "07", "WORKSHOP & HUB",     "R&D ENGINEERING BAY",    "07_suit_hub_mk42.png",    225, 200,  3.0),
+        ("garage.png",                        "08", "UNDERGROUND GARAGE", "VEHICLE VAULT",          "08_collision_ready.png", 1055, 200, -3.2),
+        ("jarvis_laboratory.png",             "09", "J.A.R.V.I.S. LAB",   "AI & MEDICAL SUITE",     "09_mind_stone_lab.png",   225, 200, -3.0),
     ]
 
     intro_frames = 36   # 1.2s clean title card
@@ -292,10 +287,11 @@ def main():
         written += 1
 
     prev_tail = None
-    for ci, (fname, num, title, sub, st_text, st_col, sx, sy, sang) in enumerate(scenes):
+    for ci, (fname, num, title, sub, st_file, sx, sy, sang) in enumerate(scenes):
         img = cv2.imread(str(SHOTS / fname))
         if img is None:
             raise FileNotFoundError(SHOTS / fname)
+        sticker_rgba = cv2.imread(str(STICKERS / st_file), cv2.IMREAD_UNCHANGED)
 
         cur_tail = []
         for i in range(clip_len):
@@ -311,10 +307,10 @@ def main():
                 cap_a = max(0.0, (clip_len - i) / 14.0)
             fr = draw_label(fr, num, title, sub, cap_a)
 
-            # Animated pop-in sticker badge ("stickon") after frame 12!
-            if 10 <= i <= clip_len - 10:
-                st_t = (i - 10) / 16.0
-                fr = draw_sticker(fr, st_text.strip(), st_col, sx, sy, sang, st_t)
+            # Real die-cut illustrated sticker pops in cleanly with spring overshoot!
+            if 8 <= i <= clip_len - 8:
+                st_t = (i - 8) / 16.0
+                fr = draw_sticker(fr, sticker_rgba, sx, sy, 200, sang, st_t)
 
             if ci == 0 and i < 10:
                 fr = (fr.astype(np.float32) * (i / 10.0)).astype(np.uint8)
